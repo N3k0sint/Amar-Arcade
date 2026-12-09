@@ -14,8 +14,10 @@ import {
   KeyRound,
   Play,
   Printer,
+  Radar,
   Shield,
   Sparkles,
+  Target,
 } from 'lucide-react';
 import ResultCard from '@/components/ResultCard';
 import {
@@ -41,7 +43,7 @@ function getStealthRank(score, totalAlarms, levelsCleared) {
   if (score >= 1600) {
     return {
       title: 'Shadow Auditor',
-      tagline: 'Slipped past every CCTV and exposed the Executive Penthouse!',
+      tagline: 'Slipped past every CCTV and exposed the Executive Office!',
     };
   }
   if (score >= 800) {
@@ -52,12 +54,13 @@ function getStealthRank(score, totalAlarms, levelsCleared) {
   }
   return {
     title: 'Rookie Mole',
-    tagline: 'Hug cubicle corners, jam Printers, and pop [HIDE] when spotted!',
+    tagline: 'Hug desk corners, jam Printers, and pop [HIDE] when spotted!',
   };
 }
 
 export default function WhistleblowerPage() {
   const canvasRef = useRef(null);
+  const minimapRef = useRef(null);
   const engineRef = useRef(null);
 
   const [hud, setHud] = useState({
@@ -67,6 +70,8 @@ export default function WhistleblowerPage() {
     levelName: WHISTLEBLOWER_LEVELS[0].name,
     levelSubtitle: WHISTLEBLOWER_LEVELS[0].subtitle,
     levelTip: WHISTLEBLOWER_LEVELS[0].tip,
+    objective: 'Deliver Secret Audit File to MACC Drop-Box',
+    stealthState: 'SAFE',
     timeLeft: LEVEL_TIME_LIMIT,
     hearts: MAX_HEARTS,
     score: 0,
@@ -74,6 +79,7 @@ export default function WhistleblowerPage() {
     disguiseCharges: 1,
     disguiseActive: false,
     disguiseTimeLeft: 0,
+    printerActive: false,
     inAlert: false,
     levelAlarms: 0,
     levelClearSummary: null,
@@ -103,6 +109,10 @@ export default function WhistleblowerPage() {
       },
     });
 
+    if (minimapRef.current) {
+      engine.attachMinimap(minimapRef.current);
+    }
+
     engineRef.current = engine;
     return () => {
       engine.destroy();
@@ -110,7 +120,7 @@ export default function WhistleblowerPage() {
     };
   }, []);
 
-  // Desktop keyboard controls: WASD / Arrows, Space = File Disguise, E = Printer
+  // Smooth 8-direction desktop controls: WASD / Arrows, Space = File Disguise, E = Printer
   useEffect(() => {
     const keyToDir = (code) => {
       if (code === 'ArrowUp' || code === 'KeyW') return 'up';
@@ -125,7 +135,7 @@ export default function WhistleblowerPage() {
       const dir = keyToDir(e.code);
       if (dir) {
         e.preventDefault();
-        engineRef.current?.setHeldDir(dir);
+        engineRef.current?.setDirectionKey(dir, true);
       } else if (e.code === 'Space') {
         e.preventDefault();
         if (!e.repeat) engineRef.current?.activateDisguise();
@@ -138,7 +148,7 @@ export default function WhistleblowerPage() {
     const onKeyUp = (e) => {
       const dir = keyToDir(e.code);
       if (dir) {
-        engineRef.current?.setHeldDir(null);
+        engineRef.current?.setDirectionKey(dir, false);
       }
     };
 
@@ -171,6 +181,15 @@ export default function WhistleblowerPage() {
     engineRef.current?.setHeldDir(null);
   };
 
+  const stealthBadgeClass =
+    hud.stealthState === 'ALARM'
+      ? 'animate-pulse border-amar-red-bright bg-amar-red text-white'
+      : hud.stealthState === 'DETECTED'
+        ? 'border-amar-red-bright bg-amar-red/90 text-white'
+        : hud.stealthState === 'SUSPICIOUS'
+          ? 'border-amar-gold bg-amar-gold text-amar-navy'
+          : 'border-amar-green-bright bg-amar-green text-white';
+
   const rankInfo = gameOverResult
     ? getStealthRank(
         gameOverResult.score,
@@ -194,7 +213,7 @@ export default function WhistleblowerPage() {
         >
           <span className="inline-flex items-center gap-2">
             <HelpCircle className="h-4 w-4 shrink-0" />
-            How to Play — Whistleblower (GBA Stealth)
+            How to Play — Whistleblower Stealth Infiltration
           </span>
           <ChevronDown
             className={`h-4 w-4 shrink-0 transition-transform ${
@@ -205,49 +224,77 @@ export default function WhistleblowerPage() {
         {showHowToPlay && (
           <ul className="space-y-1.5 border-t-2 border-amar-navy/20 bg-amar-silver/40 px-4 py-3 text-xs leading-relaxed text-amar-navy dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver sm:text-sm">
             <li>
-              • <strong>Move:</strong> Use <code className="font-mono">WASD</code> / Arrow Keys,
-              the GBA <strong>D-Pad</strong> below, or <strong>tap any floor tile</strong> to
-              sneak around cubicle corners to the golden <strong>MACC Drop-Box</strong>.
+              • <strong>8-Direction Movement:</strong> Use <code className="font-mono">WASD</code> /
+              Arrow Keys, the touch <strong>D-Pad</strong>, or <strong>tap any floor tile</strong>{' '}
+              to guide Agent Maya around office furniture to the golden <strong>MACC Drop-Box</strong>.
             </li>
             <li>
-              • <strong>Wall-Blocked Cones &amp; 0.4s Grace:</strong> Walls block red vision cones.
-              If a guard flashes <strong>!</strong>, step back behind cover within 0.4s to escape
-              cleanly!
+              • <strong>Wall-Blocked Vision Cones &amp; 0.4s Grace:</strong> Walls and desks block
+              hatched red vision cones. If spotted (<strong>!</strong>), step behind cover within
+              0.4s to drop patrols to <strong>SUSPICIOUS (?)</strong> without triggering an alarm.
             </li>
             <li>
-              • <strong>File Stack Disguise ([HIDE] / Space):</strong> 1× per floor—disguises you
-              as a stack of office folders for 2.5s so bosses walk right past you.
+              • <strong>File Stack Disguise ([HIDE] / Space):</strong> 1× per floor—disguises Agent
+              Maya as a stack of office folders for 2.5s so patrols walk right past.
             </li>
             <li>
-              • <strong>Printer Distraction:</strong> Tap a blue/grey <strong>Printer</strong> tile
-              (or press <code className="font-mono">E</code>) to jam &amp; beep it, luring the
-              nearest boss away for 3s!
+              • <strong>Printer Distraction ([E] or Tap Printer):</strong> Triggers a wireless
+              printer jam, luring the nearest guard away for 3 seconds.
             </li>
           </ul>
         )}
       </section>
 
-      {/* Main GBA Stealth Cabinet */}
+      {/* Main Institutional Stealth Cabinet */}
       <section className="relative overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy-deep shadow-brutal-lg dark:border-amar-gold">
-        {/* Top GBA Status HUD */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2.5 text-white dark:border-amar-gold/50 sm:px-4">
+        {/* Redesigned Top HUD: Left (AMAR + Floor) | Center (45s Timer + Stealth State) | Right (Score + Hearts) */}
+        <div className="grid grid-cols-1 gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2.5 text-white dark:border-amar-gold/50 sm:grid-cols-3 sm:items-center sm:px-4">
+          {/* Top Left: AMAR Identity + Floor */}
           <div className="flex min-w-0 items-center gap-2">
-            <span className="rounded border-2 border-black bg-amar-gold px-2 py-0.5 font-mono text-[11px] font-extrabold uppercase text-amar-navy">
-              LVL {hud.levelNumber}/{hud.totalLevels}
-            </span>
-            <span className="truncate font-heading text-xs font-bold text-white sm:text-sm">
-              {hud.levelName}
-            </span>
-            {hud.hasKeycard && (
-              <span className="inline-flex items-center gap-1 rounded border border-amar-gold bg-amar-gold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amar-gold">
-                <KeyRound className="h-3 w-3" />
-                KEY
-              </span>
-            )}
+            <img
+              src="/amar-icon.png"
+              alt="AMAR"
+              className="pixel-art h-7 w-7 shrink-0 rounded border border-amar-gold/60 bg-amar-navy-deep p-0.5 object-contain"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="rounded bg-amar-gold px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-amar-navy">
+                  FL 0{hud.levelNumber}/0{hud.totalLevels}
+                </span>
+                {hud.hasKeycard && (
+                  <span className="inline-flex items-center gap-0.5 rounded border border-amar-gold bg-amar-gold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amar-gold">
+                    <KeyRound className="h-3 w-3" />
+                    KEY
+                  </span>
+                )}
+              </div>
+              <p className="truncate font-heading text-xs font-bold text-white sm:text-sm">
+                {hud.levelName}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            {/* Integrity Hearts */}
+          {/* Top Center: 45s Countdown + Stealth Status Pill */}
+          <div className="flex items-center justify-between gap-2 sm:justify-center">
+            <span
+              className={`inline-flex items-center gap-1 rounded border-2 px-2.5 py-1 font-mono text-xs font-extrabold ${
+                hud.timeLeft <= 10
+                  ? 'animate-pulse border-amar-red-bright bg-amar-red text-white'
+                  : 'border-amar-graphite bg-amar-navy-deep text-white'
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5 text-amar-gold" />
+              {hud.timeLeft}s
+            </span>
+            <span
+              className={`rounded border-2 px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider ${stealthBadgeClass}`}
+            >
+              {hud.stealthState}
+            </span>
+          </div>
+
+          {/* Top Right: Score + Integrity Hearts */}
+          <div className="flex items-center justify-between gap-2.5 sm:justify-end">
             <div className="flex items-center gap-1" aria-label={`Integrity hearts: ${hud.hearts}`}>
               {Array.from({ length: MAX_HEARTS }).map((_, i) => (
                 <Heart
@@ -260,27 +307,16 @@ export default function WhistleblowerPage() {
                 />
               ))}
             </div>
-
-            {/* 45s Countdown */}
-            <span
-              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-xs font-bold ${
-                hud.timeLeft <= 10
-                  ? 'animate-pulse border-amar-red-bright bg-amar-red text-white'
-                  : 'border-amar-graphite bg-amar-navy-deep text-amar-silver'
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              {hud.timeLeft}s
-            </span>
-
-            {/* Total Score */}
-            <span className="font-mono text-sm font-bold text-amar-gold sm:text-base">
-              {hud.score.toLocaleString()} PTS
-            </span>
+            <div className="text-right font-mono">
+              <span className="text-sm font-bold text-amar-gold sm:text-base">
+                {hud.score.toLocaleString()}
+              </span>
+              <span className="ml-1 text-[10px] text-amar-silver/70">PTS</span>
+            </div>
           </div>
         </div>
 
-        {/* 13x9 GBA Top-Down Stealth Canvas Viewport */}
+        {/* 13x9 Top-Down Stealth Canvas Viewport */}
         <div className="relative mx-auto w-full max-w-[780px] select-none touch-none bg-[#0a1222]">
           <canvas
             ref={canvasRef}
@@ -290,7 +326,7 @@ export default function WhistleblowerPage() {
               engineRef.current?.handleCanvasTap(e.clientX, e.clientY);
             }}
             className="block aspect-[13/9] w-full cursor-pointer"
-            aria-label="Whistleblower stealth grid canvas. Tap a tile to move or tap a printer to distract guards."
+            aria-label="Whistleblower top-down stealth canvas. Tap a floor tile to move or tap a printer to distract guards."
           />
 
           {/* Start Mission Briefing Overlay */}
@@ -300,20 +336,21 @@ export default function WhistleblowerPage() {
                 <div className="mx-auto mb-2.5 h-14 w-14 overflow-hidden rounded-xl border-2 border-amar-green bg-amar-navy-deep shadow-brutal-sm">
                   <img
                     src="/assets/characters/whistleblower-agent.png"
-                    alt="Agent Maya - Whistleblower"
+                    alt="Agent Maya"
                     className="pixel-art h-full w-full object-cover"
                   />
                 </div>
                 <span className="inline-flex items-center gap-1 rounded border border-black bg-amar-green px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
                   <Shield className="h-3 w-3" />
-                  GBA STEALTH OPS • 3 FLOORS • 45s EACH
+                  3-FLOOR STEALTH OPS • 45s EACH
                 </span>
                 <h1 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
                   Whistle<span className="text-amar-gold">blower</span>
                 </h1>
                 <p className="mt-1.5 text-xs leading-relaxed text-amar-graphite dark:text-amar-silver/90 sm:text-sm">
-                  Sneak past patrolling bosses &amp; CCTV cones to drop the Secret Audit File into
-                  the golden <strong>MACC Drop-Box</strong>. Clear with 0 alarms for a{' '}
+                  Guide <strong>Agent Maya</strong> past patrolling security &amp; wall-blocked CCTV
+                  cones to deliver the Secret Audit File into the golden{' '}
+                  <strong>MACC Drop-Box</strong>. Clear with 0 alarms for a{' '}
                   <strong>+200 Ghost Bonus</strong>!
                 </p>
                 <button
@@ -341,7 +378,7 @@ export default function WhistleblowerPage() {
                 </h2>
                 <div className="mt-3 space-y-1.5 rounded-lg border-2 border-amar-graphite bg-amar-navy-deep p-3 font-mono text-xs">
                   <div className="flex justify-between">
-                    <span className="text-amar-silver/80">Level Clear</span>
+                    <span className="text-amar-silver/80">Floor Clear</span>
                     <span className="font-bold text-white">
                       +{hud.levelClearSummary.baseBonus}
                     </span>
@@ -377,68 +414,87 @@ export default function WhistleblowerPage() {
           )}
         </div>
 
-        {/* GBA Controls Deck: D-Pad + [HIDE] File Disguise + [PRINTER] Distraction */}
-        <div className="border-t-4 border-amar-gold/50 bg-amar-navy px-3 py-3 text-white sm:px-5">
+        {/* Redesigned Bottom HUD: Left (Minimap + D-Pad) | Center (Objective) | Right (HIDE & PRINTER) */}
+        <div className="border-t-4 border-amar-gold/50 bg-amar-navy px-3 py-3 text-white sm:px-4">
           <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-            {/* Left: GBA Cross D-Pad */}
-            <div className="grid grid-cols-3 gap-1.5" aria-label="GBA directional pad">
-              <div />
-              <button
-                type="button"
-                onPointerDown={handleDpadDown('up')}
-                onPointerUp={handleDpadUp}
-                onPointerLeave={handleDpadUp}
-                onPointerCancel={handleDpadUp}
-                aria-label="Move up"
-                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-lg border-2 border-black bg-amar-graphite text-white shadow-brutal-sm active:translate-y-[1px] active:bg-amar-gold active:text-amar-navy"
-              >
-                <ArrowUp className="h-5 w-5" />
-              </button>
-              <div />
-              <button
-                type="button"
-                onPointerDown={handleDpadDown('left')}
-                onPointerUp={handleDpadUp}
-                onPointerLeave={handleDpadUp}
-                onPointerCancel={handleDpadUp}
-                aria-label="Move left"
-                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-lg border-2 border-black bg-amar-graphite text-white shadow-brutal-sm active:translate-y-[1px] active:bg-amar-gold active:text-amar-navy"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onPointerDown={handleDpadDown('down')}
-                onPointerUp={handleDpadUp}
-                onPointerLeave={handleDpadUp}
-                onPointerCancel={handleDpadUp}
-                aria-label="Move down"
-                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-lg border-2 border-black bg-amar-graphite text-white shadow-brutal-sm active:translate-y-[1px] active:bg-amar-gold active:text-amar-navy"
-              >
-                <ArrowDown className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onPointerDown={handleDpadDown('right')}
-                onPointerUp={handleDpadUp}
-                onPointerLeave={handleDpadUp}
-                onPointerCancel={handleDpadUp}
-                aria-label="Move right"
-                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-lg border-2 border-black bg-amar-graphite text-white shadow-brutal-sm active:translate-y-[1px] active:bg-amar-gold active:text-amar-navy"
-              >
-                <ArrowRight className="h-5 w-5" />
-              </button>
+            {/* Bottom Left: Live Tactical Minimap + Touch D-Pad */}
+            <div className="flex items-center gap-3">
+              <div className="flex flex-col items-center rounded-lg border-2 border-amar-gold/60 bg-amar-navy-deep p-1.5 shadow-brutal-sm">
+                <span className="mb-1 inline-flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-amar-gold">
+                  <Radar className="h-3 w-3" />
+                  RADAR
+                </span>
+                <canvas
+                  ref={minimapRef}
+                  className="pixel-art block h-[72px] w-[104px] rounded border border-amar-graphite"
+                  aria-label="Live floor minimap"
+                />
+              </div>
+
+              {/* Touch D-Pad */}
+              <div className="grid grid-cols-3 gap-1" aria-label="Directional pad">
+                <div />
+                <button
+                  type="button"
+                  onPointerDown={handleDpadDown('up')}
+                  onPointerUp={handleDpadUp}
+                  onPointerLeave={handleDpadUp}
+                  onPointerCancel={handleDpadUp}
+                  aria-label="Move up"
+                  className="flex h-11 w-11 cursor-pointer select-none touch-none items-center justify-center rounded-lg border-2 border-black bg-amar-graphite text-white shadow-brutal-sm active:translate-y-[1px] active:bg-amar-gold active:text-amar-navy"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+                <div />
+                <button
+                  type="button"
+                  onPointerDown={handleDpadDown('left')}
+                  onPointerUp={handleDpadUp}
+                  onPointerLeave={handleDpadUp}
+                  onPointerCancel={handleDpadUp}
+                  aria-label="Move left"
+                  className="flex h-11 w-11 cursor-pointer select-none touch-none items-center justify-center rounded-lg border-2 border-black bg-amar-graphite text-white shadow-brutal-sm active:translate-y-[1px] active:bg-amar-gold active:text-amar-navy"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onPointerDown={handleDpadDown('down')}
+                  onPointerUp={handleDpadUp}
+                  onPointerLeave={handleDpadUp}
+                  onPointerCancel={handleDpadUp}
+                  aria-label="Move down"
+                  className="flex h-11 w-11 cursor-pointer select-none touch-none items-center justify-center rounded-lg border-2 border-black bg-amar-graphite text-white shadow-brutal-sm active:translate-y-[1px] active:bg-amar-gold active:text-amar-navy"
+                >
+                  <ArrowDown className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onPointerDown={handleDpadDown('right')}
+                  onPointerUp={handleDpadUp}
+                  onPointerLeave={handleDpadUp}
+                  onPointerCancel={handleDpadUp}
+                  aria-label="Move right"
+                  className="flex h-11 w-11 cursor-pointer select-none touch-none items-center justify-center rounded-lg border-2 border-black bg-amar-graphite text-white shadow-brutal-sm active:translate-y-[1px] active:bg-amar-gold active:text-amar-navy"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
-            {/* Center: Current Floor Objective Tip */}
+            {/* Bottom Center: Mission Objective */}
             <div className="max-w-xs text-center sm:text-left">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amar-gold">
-                Tactical Intel
+              <p className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-amar-gold">
+                <Target className="h-3.5 w-3.5" />
+                Current Objective
               </p>
-              <p className="mt-0.5 text-xs leading-snug text-amar-silver/90">{hud.levelTip}</p>
+              <p className="mt-0.5 font-heading text-xs font-bold text-white sm:text-sm">
+                {hud.objective}
+              </p>
+              <p className="mt-0.5 font-mono text-[11px] text-amar-silver/75">{hud.levelTip}</p>
             </div>
 
-            {/* Right: [HIDE] File Disguise & [PRINTER] Buttons */}
+            {/* Bottom Right: HIDE [SPACE] & JAM PRINTER [E] */}
             <div className="flex w-full gap-2 sm:w-auto sm:flex-col">
               <button
                 type="button"
@@ -446,7 +502,7 @@ export default function WhistleblowerPage() {
                 disabled={
                   hud.status !== 'playing' || hud.disguiseCharges <= 0 || hud.disguiseActive
                 }
-                className={`inline-flex min-h-[48px] flex-1 cursor-pointer select-none touch-manipulation items-center justify-center gap-2 rounded-lg border-2 border-black px-4 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex min-h-[46px] flex-1 cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3.5 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
                   hud.disguiseActive
                     ? 'bg-amar-green-bright text-amar-navy'
                     : 'bg-amar-gold text-amar-navy hover:bg-amar-gold-light'
@@ -463,11 +519,15 @@ export default function WhistleblowerPage() {
               <button
                 type="button"
                 onClick={() => engineRef.current?.interactNearbyPrinter()}
-                disabled={hud.status !== 'playing'}
-                className="inline-flex min-h-[44px] flex-1 cursor-pointer select-none touch-manipulation items-center justify-center gap-2 rounded-lg border-2 border-black bg-sky-500 px-4 py-2 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-sky-400 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={hud.status !== 'playing' || hud.printerActive}
+                className={`inline-flex min-h-[44px] flex-1 cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3.5 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                  hud.printerActive
+                    ? 'bg-sky-300 text-amar-navy'
+                    : 'bg-sky-500 text-amar-navy hover:bg-sky-400'
+                }`}
               >
                 <Printer className="h-4 w-4 shrink-0" />
-                <span>JAM PRINTER [E]</span>
+                <span>{hud.printerActive ? 'PRINTER JAMMED ♪' : 'JAM PRINTER [E]'}</span>
               </button>
             </div>
           </div>

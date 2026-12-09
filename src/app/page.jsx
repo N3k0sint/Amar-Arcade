@@ -50,7 +50,7 @@ const CARTRIDGES = [
   {
     id: 'approve_reject',
     cartCode: 'CART-02',
-    href: '/play/approve-reject',
+    href: '/play/audit-doom',
     badge: 'COMBAT OPS',
     difficulty: 'ENDLESS WAVE FPS',
     title: 'Audit Doom',
@@ -92,11 +92,11 @@ const CARTRIDGES = [
     cartCode: 'CART-04',
     href: '/play/whistleblower',
     badge: 'STEALTH OPS',
-    difficulty: 'GBA GRID ESCAPE',
+    difficulty: '3-FLOOR STEALTH',
     title: 'Whistleblower',
-    subtitle: 'Stealth Ops // GBA Grid Escape',
+    subtitle: 'Top-Down Stealth Infiltration',
     description:
-      'Sneak past corrupt bosses & wall-clipped CCTV cones to drop the Secret Audit File into the MACC Drop-Box.',
+      'Guide Agent Maya across 3 secured floors—evade wall-blocked CCTV & patrols, jam printers, and deliver the Secret Audit File to the MACC Drop-Box.',
     cta: 'BEGIN STEALTH OPS',
     icon: EyeOff,
     coverImage: '/assets/environments/stealth-office.png',

@@ -30,7 +30,7 @@ const GAMES = [
   {
     code: 'CART-02',
     title: 'Audit Doom',
-    href: '/play/approve-reject',
+    href: '/play/audit-doom',
     icon: Crosshair,
     summary:
       'Endless wave combat first-person gallery shooter in Sector 09 Audit Vault. Track targets with an aim-following AMAR tactical pistol, bust Bribe Drones, Phantom Contractors, the Godfather Boss (W3+), and the 3-hit Syndicate Mastermind (W5+) while protecting Whistleblowers.',
@@ -49,7 +49,7 @@ const GAMES = [
     href: '/play/whistleblower',
     icon: EyeOff,
     summary:
-      'GBA Pokémon / Metal Gear-inspired top-down stealth escape across 3 escalating 45-second floors. Dodge wall-blocked CCTV cones, pop the Tall File Stack disguise, jam Printers to lure bosses, and deliver the Secret Audit File to the MACC Drop-Box.',
+      'Top-down stealth infiltration across 3 escalating 45-second floors as Agent Maya. Navigate office cubicles, dodge wall-blocked CCTV and patrolling security, use your File Stack disguise and Printer distraction, and deliver the Secret Audit File to the golden MACC Drop-Box.',
   },
 ];
 

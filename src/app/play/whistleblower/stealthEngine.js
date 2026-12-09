@@ -1,4 +1,5 @@
 import {
+  generateWhistleblowerLevel,
   GRID_COLS,
   GRID_ROWS,
   LEVEL_TIME_LIMIT,
@@ -13,7 +14,9 @@ export const PRINTER_LURE_SEC = 3.0;
 
 const CANVAS_W = GRID_COLS * TILE_SIZE;
 const CANVAS_H = GRID_ROWS * TILE_SIZE;
-const PLAYER_MOVE_SPEED = 5.4; // tiles/sec
+const PLAYER_MOVE_SPEED = 4.6; // tiles/sec (normalized for smooth 8-direction movement!)
+const PLAYER_RADIUS = 0.30; // tiles (smooth circle-vs-tile corner sliding)
+const FRAME_PX = 72; // each cell in 3x4 216x288 sprite sheet
 
 function degToRad(deg) {
   return (deg * Math.PI) / 180;
@@ -25,18 +28,27 @@ function normalizeAngle(a) {
   return a;
 }
 
+// Convert angle (radians) to 4-dir sprite sheet row: 0=down, 1=up, 2=left, 3=right
+function angleToDirRow(angle) {
+  const a = normalizeAngle(angle);
+  if (a >= -Math.PI * 0.25 && a <= Math.PI * 0.25) return 3; // right
+  if (a > Math.PI * 0.25 && a < Math.PI * 0.75) return 0; // down
+  if (a < -Math.PI * 0.25 && a > -Math.PI * 0.75) return 1; // up
+  return 2; // left
+}
+
 export function createWhistleblowerEngine(canvas, callbacks = {}) {
   const ctx = canvas.getContext('2d');
 
-  // Preload GBA top-down character & disguise sprites
+  // Preload 4-direction animated sprite sheets + Tall File Stack disguise
   const sprites = {};
   if (typeof window !== 'undefined') {
     const urls = {
-      player: '/assets/sprites/whistleblower/agent-whistleblower.png',
+      maya: '/assets/sprites/whistleblower/maya-sheet.png',
+      security: '/assets/sprites/whistleblower/security-sheet.png',
+      treasurer: '/assets/sprites/whistleblower/treasurer-sheet.png',
+      boss: '/assets/sprites/whistleblower/boss-sheet.png',
       disguise: '/assets/sprites/whistleblower/file-stack.png',
-      treasurer: '/assets/sprites/whistleblower/treasurer-patrol.png',
-      vendor: '/assets/sprites/whistleblower/vendor-patrol.png',
-      boss: '/assets/sprites/whistleblower/penthouse-boss.png',
     };
     Object.entries(urls).forEach(([key, src]) => {
       const img = new window.Image();
@@ -47,13 +59,40 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     });
   }
 
+  // Diagonal hatch pattern for crisp, stealth-readable vision cones
+  let hatchPatternSafe = null;
+  let hatchPatternAlert = null;
+  if (typeof document !== 'undefined') {
+    const makeHatch = (bg, stripe) => {
+      const patCanvas = document.createElement('canvas');
+      patCanvas.width = 12;
+      patCanvas.height = 12;
+      const pctx = patCanvas.getContext('2d');
+      pctx.fillStyle = bg;
+      pctx.fillRect(0, 0, 12, 12);
+      pctx.strokeStyle = stripe;
+      pctx.lineWidth = 2;
+      pctx.beginPath();
+      pctx.moveTo(-2, 12);
+      pctx.lineTo(12, -2);
+      pctx.moveTo(4, 14);
+      pctx.lineTo(14, 4);
+      pctx.stroke();
+      return ctx.createPattern(patCanvas, 'repeat');
+    };
+    hatchPatternSafe = makeHatch('rgba(169, 54, 59, 0.24)', 'rgba(244, 63, 94, 0.34)');
+    hatchPatternAlert = makeHatch('rgba(225, 29, 72, 0.42)', 'rgba(254, 205, 211, 0.55)');
+  }
+
   let rafId = null;
   let lastTs = 0;
   let destroyed = false;
+  let minimapCanvas = null;
 
   const state = {
     status: 'idle', // 'idle' | 'playing' | 'level_clear' | 'gameover'
     levelIndex: 0,
+    theme: 'treasury',
     timeLeft: LEVEL_TIME_LIMIT,
     hearts: MAX_HEARTS,
     totalScore: 0,
@@ -69,30 +108,54 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     laserPhase: 0,
     laserActive: true,
     grid: [],
+    propMap: [],
     spawn: { x: 1, y: 7 },
     player: {
       x: 1,
       y: 7,
-      targetX: 1,
-      targetY: 7,
+      dirRow: 3, // 0=down, 1=up, 2=left, 3=right
       moving: false,
-      facing: 'right',
-      bobPhase: 0,
+      animPhase: 0,
     },
+    activeKeys: new Set(), // 'up' | 'down' | 'left' | 'right' for smooth 8-direction movement
     pathQueue: [],
-    heldDir: null,
     guards: [],
     cameras: [],
-    printers: [], // { x, y, timer }
+    printers: [],
     floatingTexts: [],
     levelClearSummary: null,
   };
 
   let lastHudKey = '';
 
+  function computeStealthState() {
+    if (state.damageFlash > 0) return 'ALARM';
+    if (state.alertTimer > 0) return 'DETECTED';
+    const anySuspicious =
+      state.guards.some((g) => g.suspiciousTimer > 0) ||
+      state.cameras.some((c) => c.suspiciousTimer > 0);
+    if (anySuspicious) return 'SUSPICIOUS';
+    return 'SAFE';
+  }
+
+  function computeObjectiveText() {
+    if (state.levelIndex === 1 && !state.hasKeycard) {
+      return 'Find Golden Keycard to unlock Vault Door';
+    }
+    if (state.levelIndex === 1 && state.hasKeycard) {
+      return 'Vault Unlocked — Reach the MACC Drop-Box';
+    }
+    if (state.levelIndex === 2) {
+      return 'Pass Laser Gate & deliver Secret Audit File';
+    }
+    return 'Deliver Secret Audit File to MACC Drop-Box';
+  }
+
   function syncHud(force = false) {
     const levelDef = WHISTLEBLOWER_LEVELS[state.levelIndex] || WHISTLEBLOWER_LEVELS[0];
     const secLeft = Math.ceil(Math.max(0, state.timeLeft));
+    const stealthState = computeStealthState();
+    const printerActive = state.printers.some((p) => p.timer > 0);
     const key = [
       state.status,
       state.levelIndex,
@@ -102,7 +165,8 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       state.hasKeycard,
       state.disguiseCharges,
       state.disguiseTimer > 0,
-      state.alertTimer > 0,
+      stealthState,
+      printerActive,
       state.levelAlarms,
     ].join('|');
     if (force || key !== lastHudKey) {
@@ -114,6 +178,8 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
         levelName: levelDef.name,
         levelSubtitle: levelDef.subtitle,
         levelTip: levelDef.tip,
+        objective: computeObjectiveText(),
+        stealthState,
         timeLeft: secLeft,
         hearts: state.hearts,
         score: state.totalScore,
@@ -121,6 +187,7 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
         disguiseCharges: state.disguiseCharges,
         disguiseActive: state.disguiseTimer > 0,
         disguiseTimeLeft: Number(state.disguiseTimer.toFixed(1)),
+        printerActive,
         inAlert: state.alertTimer > 0,
         levelAlarms: state.levelAlarms,
         levelClearSummary: state.levelClearSummary,
@@ -160,19 +227,64 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     return tile === '#' || (tile === 'L' && !state.hasKeycard);
   }
 
-  function isWalkable(tx, ty, isGuard = false) {
+  function isTileSolid(tx, ty, isGuard = false) {
     const tile = getTile(tx, ty);
-    if (tile === '#') return false;
-    if (tile === 'L' && !state.hasKeycard) return false;
-    if (!isGuard && tile === 'B' && state.laserActive) return false;
+    if (tile === '#') return true;
+    if (tile === 'L' && !state.hasKeycard) return true;
+    if (!isGuard && tile === 'B' && state.laserActive) return true;
+    return false;
+  }
+
+  // Smooth circle-vs-grid collision so 8-direction movement glides cleanly around furniture corners
+  function canOccupy(cx, cy, radius = PLAYER_RADIUS) {
+    const minTx = Math.floor(cx + 0.5 - radius);
+    const maxTx = Math.floor(cx + 0.5 + radius);
+    const minTy = Math.floor(cy + 0.5 - radius);
+    const maxTy = Math.floor(cy + 0.5 + radius);
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        if (isTileSolid(tx, ty, false)) return false;
+      }
+    }
     return true;
   }
 
+  function buildPropMap(grid, theme) {
+    // Assign rich pixel-art office furniture props to interior wall tiles so rooms look hand-crafted!
+    return grid.map((row, y) =>
+      row.map((ch, x) => {
+        if (ch !== '#') return null;
+        // Outer perimeter walls stay structural architecture
+        if (x === 0 || y === 0 || x === GRID_COLS - 1 || y === GRID_ROWS - 1) {
+          return 'outer';
+        }
+        const hash = (x * 17 + y * 31) % 10;
+        if (theme === 'treasury') {
+          if (hash <= 3) return 'computer_desk';
+          if (hash <= 6) return 'cabinet';
+          if (hash === 7) return 'plant';
+          return 'cubicle';
+        }
+        if (theme === 'archive') {
+          if (hash <= 6) return 'archive_shelf';
+          if (hash === 7) return 'crate';
+          return 'cabinet';
+        }
+        // Executive Office
+        if (hash <= 3) return 'exec_desk';
+        if (hash <= 6) return 'server_console';
+        if (hash === 7) return 'plant';
+        return 'exec_wall';
+      })
+    );
+  }
+
   function loadLevel(idx, nextStatus = 'playing') {
-    const def = WHISTLEBLOWER_LEVELS[idx];
+    const def = generateWhistleblowerLevel(idx);
     if (!def) return;
 
     state.levelIndex = idx;
+    state.theme = def.theme || 'treasury';
     state.status = nextStatus;
     state.timeLeft = LEVEL_TIME_LIMIT;
     state.levelAlarms = 0;
@@ -185,33 +297,29 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     state.laserPhase = 0;
     state.laserActive = true;
     state.pathQueue = [];
-    state.heldDir = null;
+    state.activeKeys.clear();
     state.floatingTexts = [];
     state.levelClearSummary = null;
 
     state.grid = def.grid.map((row) => row.split(''));
+    state.propMap = buildPropMap(state.grid, state.theme);
     state.printers = [];
     state.spawn = { x: 1, y: 7 };
 
     for (let y = 0; y < GRID_ROWS; y++) {
       for (let x = 0; x < GRID_COLS; x++) {
         const ch = state.grid[y][x];
-        if (ch === 'S') {
-          state.spawn = { x, y };
-        } else if (ch === 'P') {
-          state.printers.push({ x, y, timer: 0 });
-        }
+        if (ch === 'S') state.spawn = { x, y };
+        else if (ch === 'P') state.printers.push({ x, y, timer: 0 });
       }
     }
 
     state.player = {
       x: state.spawn.x,
       y: state.spawn.y,
-      targetX: state.spawn.x,
-      targetY: state.spawn.y,
+      dirRow: 3,
       moving: false,
-      facing: 'right',
-      bobPhase: 0,
+      animPhase: 0,
     };
 
     state.guards = def.guards.map((g) => {
@@ -223,7 +331,7 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
         y: startWp.y,
         wpIndex: 1 % g.waypoints.length,
         angle: Math.atan2(nextWp.y - startWp.y, nextWp.x - startWp.x),
-        bobPhase: Math.random() * Math.PI * 2,
+        animPhase: Math.random() * 6,
         suspiciousTimer: 0,
         alertActive: false,
         lureTarget: null,
@@ -260,6 +368,7 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
 
   function finishGame(reason) {
     state.status = 'gameover';
+    state.activeKeys.clear();
     syncHud(true);
     callbacks.onGameOver?.({
       score: state.totalScore,
@@ -271,7 +380,7 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     });
   }
 
-  // BFS shortest path so mobile/mouse Tap-on-Tile walks smoothly around cubicle corners
+  // BFS shortest path for mobile Tap-on-Tile navigation
   function computePath(startX, startY, goalX, goalY) {
     if (startX === goalX && startY === goalY) return [];
     const queue = [{ x: startX, y: startY }];
@@ -283,7 +392,6 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       [0, 1],
       [0, -1],
     ];
-
     while (queue.length > 0) {
       const cur = queue.shift();
       if (cur.x === goalX && cur.y === goalY) {
@@ -300,8 +408,7 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
         const nx = cur.x + dx;
         const ny = cur.y + dy;
         const nk = `${nx},${ny}`;
-        if (visited.has(nk)) continue;
-        if (!isWalkable(nx, ny, false)) continue;
+        if (visited.has(nk) || isTileSolid(nx, ny, false)) continue;
         visited.add(nk);
         parent.set(nk, `${cur.x},${cur.y}`);
         queue.push({ x: nx, y: ny });
@@ -310,32 +417,24 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     return [];
   }
 
-  function tryStepDir(dir) {
-    if (state.status !== 'playing') return;
-    if (state.player.moving) return;
-    const delta =
-      dir === 'up'
-        ? [0, -1]
-        : dir === 'down'
-          ? [0, 1]
-          : dir === 'left'
-            ? [-1, 0]
-            : [1, 0];
-    state.player.facing = dir;
-    const nx = Math.round(state.player.x) + delta[0];
-    const ny = Math.round(state.player.y) + delta[1];
-    if (isWalkable(nx, ny, false)) {
-      state.player.targetX = nx;
-      state.player.targetY = ny;
-      state.player.moving = true;
+  function setDirectionKey(dir, active) {
+    if (!dir) {
+      state.activeKeys.clear();
+      return;
+    }
+    if (active) {
+      state.activeKeys.add(dir);
+      state.pathQueue = [];
+    } else {
+      state.activeKeys.delete(dir);
     }
   }
 
   function setHeldDir(dir) {
-    state.heldDir = dir;
+    state.activeKeys.clear();
     if (dir) {
+      state.activeKeys.add(dir);
       state.pathQueue = [];
-      tryStepDir(dir);
     }
   }
 
@@ -345,7 +444,6 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     state.disguiseCharges -= 1;
     state.disguiseTimer = DISGUISE_DURATION_SEC;
     state.pathQueue = [];
-    // Popping disguise during grace window escapes detection!
     if (state.alertTimer > 0) {
       state.alertTimer = 0;
       state.guards.forEach((g) => {
@@ -369,7 +467,6 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     callbacks.onPrinter?.();
     addFloatingText('♪ PRINTER JAM!', printer.x, printer.y, '#38BDF8');
 
-    // Lure the nearest patrolling guard away for 3 seconds!
     let nearest = null;
     let bestDist = Infinity;
     for (const g of state.guards) {
@@ -384,18 +481,24 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       nearest.lureTimer = PRINTER_LURE_SEC;
       nearest.suspiciousTimer = PRINTER_LURE_SEC;
     }
+    syncHud(true);
   }
 
   function interactNearbyPrinter() {
     if (state.status !== 'playing') return;
     const px = state.player.x;
     const py = state.player.y;
+    let nearestReady = null;
+    let bestDist = Infinity;
     for (const pr of state.printers) {
-      if (Math.hypot(pr.x - px, pr.y - py) <= 2.4) {
-        triggerPrinter(pr);
-        return;
+      if (pr.timer > 0) continue;
+      const d = Math.hypot(pr.x - px, pr.y - py);
+      if (d < bestDist) {
+        bestDist = d;
+        nearestReady = pr;
       }
     }
+    if (nearestReady) triggerPrinter(nearestReady);
   }
 
   function handleCanvasTap(clientX, clientY) {
@@ -407,24 +510,26 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     const ty = Math.floor(ly / TILE_SIZE);
     if (tx < 0 || ty < 0 || tx >= GRID_COLS || ty >= GRID_ROWS) return;
 
-    // Tapping a Printer tile directly jams & beeps it to lure the nearest boss!
-    const tappedPrinter = state.printers.find((p) => p.x === tx && p.y === ty);
+    const tapTileX = lx / TILE_SIZE - 0.5;
+    const tapTileY = ly / TILE_SIZE - 0.5;
+    const tappedPrinter = state.printers.find(
+      (p) => (p.x === tx && p.y === ty) || Math.hypot(p.x - tapTileX, p.y - tapTileY) <= 0.72
+    );
     if (tappedPrinter) {
       triggerPrinter(tappedPrinter);
       return;
     }
 
-    if (!isWalkable(tx, ty, false)) return;
-    const sx = Math.round(state.player.targetX);
-    const sy = Math.round(state.player.targetY);
+    if (isTileSolid(tx, ty, false)) return;
+    const sx = Math.round(state.player.x);
+    const sy = Math.round(state.player.y);
     const path = computePath(sx, sy, tx, ty);
     if (path.length > 0) {
       state.pathQueue = path;
-      state.heldDir = null;
+      state.activeKeys.clear();
     }
   }
 
-  // Wall-clipped raycast for BOTH vision cone rendering AND exact line-of-sight detection
   function castRay(originX, originY, angle, maxDistPx) {
     const step = 4;
     const cos = Math.cos(angle);
@@ -456,7 +561,7 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     const dist = Math.hypot(dx, dy);
     const maxDist = rangeTiles * TILE_SIZE;
     if (dist > maxDist) return false;
-    if (dist < TILE_SIZE * 0.48) return true;
+    if (dist < TILE_SIZE * 0.45) return true;
 
     const angleToPlayer = Math.atan2(dy, dx);
     const diff = Math.abs(normalizeAngle(angleToPlayer - viewAngle));
@@ -472,12 +577,12 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     state.hearts = Math.max(0, state.hearts - 1);
     state.alertTimer = 0;
     state.alertSpotterId = null;
-    state.damageFlash = 0.4;
+    state.damageFlash = 0.45;
     state.pathQueue = [];
-    state.heldDir = null;
+    state.activeKeys.clear();
     state.guards.forEach((g) => {
       g.alertActive = false;
-      g.suspiciousTimer = 0.9;
+      g.suspiciousTimer = 1.0;
     });
     state.cameras.forEach((c) => {
       c.alertActive = false;
@@ -489,27 +594,21 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       return;
     }
 
-    // Respawn player safely at level spawn point
     state.player.x = state.spawn.x;
     state.player.y = state.spawn.y;
-    state.player.targetX = state.spawn.x;
-    state.player.targetY = state.spawn.y;
     state.player.moving = false;
     addFloatingText('SPOTTED! -1 HEART', state.spawn.x, state.spawn.y, '#FB7185');
     syncHud(true);
   }
 
-  function handleReachTile(tx, ty) {
+  function checkTileInteraction(tx, ty) {
     const tile = getTile(tx, ty);
     if (tile === 'K' && !state.hasKeycard) {
       state.hasKeycard = true;
       state.grid[ty][tx] = '.';
       callbacks.onKeycard?.();
-      addFloatingText('KEYCARD UNLOCKED!', tx, ty, '#D6AA42');
+      addFloatingText('KEYCARD ACQUIRED!', tx, ty, '#D6AA42');
       syncHud(true);
-    } else if (tile === 'P') {
-      const pr = state.printers.find((p) => p.x === tx && p.y === ty);
-      if (pr && pr.timer <= 0) triggerPrinter(pr);
     } else if (tile === 'D') {
       const timeBonus = Math.ceil(Math.max(0, state.timeLeft)) * 10;
       const ghostBonus = state.levelAlarms === 0 ? 200 : 0;
@@ -517,7 +616,7 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       state.totalScore += levelScore;
       state.levelsCleared += 1;
       state.pathQueue = [];
-      state.heldDir = null;
+      state.activeKeys.clear();
       callbacks.onLevelClear?.();
 
       const isFinal = state.levelIndex + 1 >= WHISTLEBLOWER_LEVELS.length;
@@ -550,7 +649,6 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
 
     if (state.status !== 'playing') return;
 
-    // Countdown timer (45s per level)
     state.timeLeft = Math.max(0, state.timeLeft - dt);
     if (state.timeLeft <= 0) {
       callbacks.onCaught?.();
@@ -558,15 +656,12 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       return;
     }
 
-    // Disguise timer
     if (state.disguiseTimer > 0) {
       state.disguiseTimer = Math.max(0, state.disguiseTimer - dt);
     }
 
-    // Laser barrier cycle (Level 3: ON 2.2s, OFF 2.0s)
     state.laserPhase = (state.laserPhase + dt) % 4.2;
     state.laserActive = state.laserPhase < 2.2;
-    // Check if player got caught on an activating laser tile
     if (
       state.laserActive &&
       getTile(Math.round(state.player.x), Math.round(state.player.y)) === 'B'
@@ -575,57 +670,75 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       return;
     }
 
-    // Printers countdown
     for (const pr of state.printers) {
       if (pr.timer > 0) pr.timer = Math.max(0, pr.timer - dt);
     }
 
-    // Smooth player tile interpolation
+    // === SMOOTH 8-DIRECTION MOVEMENT (with diagonal normalization!) ===
     const p = state.player;
-    if (p.moving) {
-      p.bobPhase += dt * 14;
-      const dx = p.targetX - p.x;
-      const dy = p.targetY - p.y;
+    let vx = 0;
+    let vy = 0;
+    if (state.activeKeys.has('left')) vx -= 1;
+    if (state.activeKeys.has('right')) vx += 1;
+    if (state.activeKeys.has('up')) vy -= 1;
+    if (state.activeKeys.has('down')) vy += 1;
+
+    if (vx !== 0 || vy !== 0) {
+      // Normalize diagonal vector so diagonal movement is NOT faster!
+      const len = Math.hypot(vx, vy);
+      const dx = (vx / len) * PLAYER_MOVE_SPEED * dt;
+      const dy = (vy / len) * PLAYER_MOVE_SPEED * dt;
+
+      if (Math.abs(vx) >= Math.abs(vy)) {
+        p.dirRow = vx > 0 ? 3 : 2;
+      } else {
+        p.dirRow = vy > 0 ? 0 : 1;
+      }
+
+      // Axis-separated collision for silky smooth corner sliding
+      if (canOccupy(p.x + dx, p.y)) p.x += dx;
+      if (canOccupy(p.x, p.y + dy)) p.y += dy;
+      p.moving = true;
+      p.animPhase += dt * 10;
+    } else if (state.pathQueue.length > 0) {
+      // Mobile Tap-on-Tile smooth path following
+      const next = state.pathQueue[0];
+      const dx = next.x - p.x;
+      const dy = next.y - p.y;
       const dist = Math.hypot(dx, dy);
       const step = PLAYER_MOVE_SPEED * dt;
       if (dist <= step) {
-        p.x = p.targetX;
-        p.y = p.targetY;
-        p.moving = false;
-        handleReachTile(p.x, p.y);
-        if (state.status !== 'playing') return;
+        if (canOccupy(next.x, next.y)) {
+          p.x = next.x;
+          p.y = next.y;
+          state.pathQueue.shift();
+        } else {
+          state.pathQueue = [];
+        }
       } else {
-        p.x += (dx / dist) * step;
-        p.y += (dy / dist) * step;
-      }
-    }
-
-    if (!p.moving) {
-      if (state.heldDir) {
-        tryStepDir(state.heldDir);
-      } else if (state.pathQueue.length > 0) {
-        const nextTile = state.pathQueue.shift();
-        if (isWalkable(nextTile.x, nextTile.y, false)) {
-          const dx = nextTile.x - Math.round(p.x);
-          const dy = nextTile.y - Math.round(p.y);
-          if (dx > 0) p.facing = 'right';
-          else if (dx < 0) p.facing = 'left';
-          else if (dy > 0) p.facing = 'down';
-          else if (dy < 0) p.facing = 'up';
-          p.targetX = nextTile.x;
-          p.targetY = nextTile.y;
-          p.moving = true;
+        const nx = p.x + (dx / dist) * step;
+        const ny = p.y + (dy / dist) * step;
+        if (canOccupy(nx, ny)) {
+          p.x = nx;
+          p.y = ny;
+          p.dirRow = angleToDirRow(Math.atan2(dy, dx));
         } else {
           state.pathQueue = [];
         }
       }
+      p.moving = true;
+      p.animPhase += dt * 10;
+    } else {
+      p.moving = false;
     }
 
-    // Update patrolling guards (including Printer Lure distraction!)
-    let spottedBy = null;
+    // Check pickups & drop-box on current tile
+    checkTileInteraction(Math.round(p.x), Math.round(p.y));
+    if (state.status !== 'playing') return;
 
+    // Update patrolling Security / Treasurer / Boss guards
+    let spottedBy = null;
     for (const g of state.guards) {
-      g.bobPhase += dt * 8;
       if (g.suspiciousTimer > 0) g.suspiciousTimer = Math.max(0, g.suspiciousTimer - dt);
 
       let goal = g.waypoints[g.wpIndex];
@@ -640,10 +753,11 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       const dist = Math.hypot(dx, dy);
 
       if (dist > 0.08) {
+        g.animPhase += dt * 7.5;
         const moveStep = Math.min(dist, g.speed * dt);
         const nx = g.x + (dx / dist) * moveStep;
         const ny = g.y + (dy / dist) * moveStep;
-        if (isWalkable(Math.round(nx), Math.round(ny), true)) {
+        if (!isTileSolid(Math.round(nx), Math.round(ny), true)) {
           g.x = nx;
           g.y = ny;
         }
@@ -662,22 +776,18 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     for (const c of state.cameras) {
       if (c.suspiciousTimer > 0) c.suspiciousTimer = Math.max(0, c.suspiciousTimer - dt);
       c.phase += dt * c.sweepSpeed;
-      if (c.full360) {
-        c.angle = normalizeAngle(c.phase);
-      } else {
-        c.angle = degToRad(c.baseAngleDeg + Math.sin(c.phase) * c.sweepDeg);
-      }
+      c.angle = c.full360
+        ? normalizeAngle(c.phase)
+        : degToRad(c.baseAngleDeg + Math.sin(c.phase) * c.sweepDeg);
 
       const sees = canSeePlayer(c.x, c.y, c.angle, c.fovDeg, c.visionRange);
       c.alertActive = sees;
       if (sees && !spottedBy) spottedBy = c.id;
     }
 
-    // 0.4s "!" Alert Grace Window (step back into cover -> guard goes "?" Suspicious instead of losing a heart!)
+    // 0.4s "!" Alert Grace Window
     if (spottedBy) {
-      if (state.alertTimer === 0) {
-        callbacks.onAlert?.();
-      }
+      if (state.alertTimer === 0) callbacks.onAlert?.();
       state.alertSpotterId = spottedBy;
       state.alertTimer += dt;
       if (state.alertTimer >= ALERT_GRACE_SEC) {
@@ -685,7 +795,6 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
         return;
       }
     } else if (state.alertTimer > 0) {
-      // Escaped in time during the 0.4s grace window!
       state.alertTimer = 0;
       const prevId = state.alertSpotterId;
       state.alertSpotterId = null;
@@ -699,28 +808,160 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     syncHud(false);
   }
 
-  function drawVisionCone(originTileX, originTileY, angle, fovDeg, rangeTiles, isAlert) {
-    const ox = (originTileX + 0.5) * TILE_SIZE;
-    const oy = (originTileY + 0.5) * TILE_SIZE;
-    const halfFov = degToRad(fovDeg * 0.5);
-    const maxDist = rangeTiles * TILE_SIZE;
-    const rays = 28;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(ox, oy);
-    for (let i = 0; i <= rays; i++) {
-      const a = angle - halfFov + (i / rays) * (halfFov * 2);
-      const hit = castRay(ox, oy, a, maxDist);
-      ctx.lineTo(hit.x, hit.y);
+  function drawThemedFloor(x, y, px, py) {
+    const even = (x + y) % 2 === 0;
+    if (state.theme === 'treasury') {
+      // Floor 1: Warm wood hallway border + cool office carpet interior
+      const isHall = x === 1 || y === 7 || x === 11;
+      if (isHall) {
+        ctx.fillStyle = even ? '#2D241E' : '#261E19';
+        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        ctx.fillStyle = 'rgba(214, 170, 66, 0.08)';
+        ctx.fillRect(px, py + 14, TILE_SIZE, 2);
+        ctx.fillRect(px, py + 32, TILE_SIZE, 2);
+      } else {
+        ctx.fillStyle = even ? '#18243A' : '#141E32';
+        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+      }
+    } else if (state.theme === 'archive') {
+      // Floor 2: Slate archive floor tiles with subtle grid joints
+      ctx.fillStyle = even ? '#1B2230' : '#161C28';
+      ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+    } else {
+      // Floor 3: Deep executive navy & dark mahogany diamond trim
+      ctx.fillStyle = even ? '#141A2E' : '#1A1728';
+      ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+      ctx.fillStyle = 'rgba(214, 170, 66, 0.07)';
+      ctx.fillRect(px + 20, py + 20, 8, 8);
     }
-    ctx.closePath();
-    ctx.fillStyle = isAlert ? 'rgba(244, 63, 94, 0.52)' : 'rgba(214, 69, 76, 0.28)';
-    ctx.fill();
-    ctx.strokeStyle = isAlert ? 'rgba(254, 205, 211, 0.9)' : 'rgba(244, 63, 94, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.restore();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px + 0.5, py + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+  }
+
+  function drawFurnitureWall(px, py, prop, timeSec) {
+    if (prop === 'outer') {
+      // Structural institutional perimeter wall
+      ctx.fillStyle = '#141E33';
+      ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+      ctx.fillStyle = '#253654';
+      ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, 11);
+      ctx.fillStyle = '#D6AA42';
+      ctx.fillRect(px + 4, py + 14, TILE_SIZE - 8, 2);
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+      return;
+    }
+
+    if (prop === 'computer_desk') {
+      // Office cubicle desk with animated glowing computer monitor!
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(px + 2, py + 4, TILE_SIZE - 4, TILE_SIZE - 8);
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(px + 4, py + 6, TILE_SIZE - 8, 10);
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 2, py + 4, TILE_SIZE - 4, TILE_SIZE - 8);
+      // Monitor & blinking screen
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(px + 11, py + 10, 26, 16);
+      ctx.fillStyle = '#14532D';
+      ctx.fillRect(px + 13, py + 12, 22, 12);
+      ctx.fillStyle = '#34D399';
+      ctx.fillRect(px + 15, py + 14, 12, 2);
+      if (Math.floor(timeSec * 3) % 2 === 0) {
+        ctx.fillRect(px + 15, py + 18, 8, 2);
+      }
+      // Keyboard
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillRect(px + 14, py + 30, 20, 6);
+      return;
+    }
+
+    if (prop === 'archive_shelf') {
+      // Wooden archive bookshelf packed with colored manila files!
+      ctx.fillStyle = '#5C3D24';
+      ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+      ctx.fillStyle = '#7C5333';
+      ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, 8);
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+      // Rows of manila/emerald/gold folders
+      const colors = ['#E8DEC3', '#287B67', '#D6AA42', '#E8DEC3', '#A9363B'];
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = colors[i];
+        ctx.fillRect(px + 6 + i * 7, py + 15, 5, 11);
+        ctx.fillStyle = colors[(i + 2) % 5];
+        ctx.fillRect(px + 6 + i * 7, py + 29, 5, 11);
+      }
+      return;
+    }
+
+    if (prop === 'exec_desk') {
+      // Luxury mahogany & gold executive desk
+      ctx.fillStyle = '#4A251A';
+      ctx.fillRect(px + 2, py + 4, TILE_SIZE - 4, TILE_SIZE - 8);
+      ctx.fillStyle = '#6B3626';
+      ctx.fillRect(px + 4, py + 6, TILE_SIZE - 8, 12);
+      ctx.fillStyle = '#D6AA42';
+      ctx.fillRect(px + 4, py + 18, TILE_SIZE - 8, 3);
+      ctx.fillStyle = '#E8DEC3';
+      ctx.fillRect(px + 14, py + 24, 18, 12);
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 2, py + 4, TILE_SIZE - 4, TILE_SIZE - 8);
+      return;
+    }
+
+    if (prop === 'server_console') {
+      // Blinking security vault console
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+      const blink = Math.floor(timeSec * 4) % 2 === 0;
+      ctx.fillStyle = blink ? '#34D399' : '#065F46';
+      ctx.fillRect(px + 8, py + 10, 6, 4);
+      ctx.fillStyle = !blink ? '#D6AA42' : '#78350F';
+      ctx.fillRect(px + 18, py + 10, 6, 4);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(px + 8, py + 20, TILE_SIZE - 16, 4);
+      ctx.fillRect(px + 8, py + 28, TILE_SIZE - 16, 4);
+      return;
+    }
+
+    if (prop === 'plant') {
+      // Potted office plant on a small pedestal
+      ctx.fillStyle = '#7C4A2D';
+      ctx.fillRect(px + 13, py + 24, 22, 16);
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 13, py + 24, 22, 16);
+      ctx.fillStyle = '#1E6655';
+      ctx.beginPath();
+      ctx.arc(px + 24, py + 18, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#34D399';
+      ctx.beginPath();
+      ctx.arc(px + 21, py + 15, 7, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    // Filing cabinet / cubicle divider
+    ctx.fillStyle = '#2A3954';
+    ctx.fillRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+    ctx.fillStyle = '#3C5073';
+    ctx.fillRect(px + 5, py + 5, TILE_SIZE - 10, 10);
+    ctx.fillStyle = '#D6AA42';
+    ctx.fillRect(px + 18, py + 21, 12, 3);
+    ctx.fillRect(px + 18, py + 33, 12, 3);
+    ctx.strokeStyle = '#050912';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
   }
 
   function drawGrid(timeSec) {
@@ -730,29 +971,12 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
         const px = x * TILE_SIZE;
         const py = y * TILE_SIZE;
 
-        // Base GBA checkered dark navy office floor
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#111D35' : '#0E182D';
-        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        ctx.strokeStyle = 'rgba(214, 170, 66, 0.06)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px + 0.5, py + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+        drawThemedFloor(x, y, px, py);
 
         if (tile === '#') {
-          // 32-bit GBA beveled cubicle / vault wall
-          ctx.fillStyle = '#1E2D4A';
-          ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-          ctx.fillStyle = '#32486E';
-          ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, 10);
-          ctx.fillStyle = '#0B1324';
-          ctx.fillRect(px + 2, py + TILE_SIZE - 7, TILE_SIZE - 4, 5);
-          ctx.strokeStyle = '#050912';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
-          // Subtle gold trim dot
-          ctx.fillStyle = 'rgba(214, 170, 66, 0.35)';
-          ctx.fillRect(px + 6, py + 16, TILE_SIZE - 12, 2);
+          drawFurnitureWall(px, py, state.propMap[y]?.[x] || 'cubicle', timeSec);
         } else if (tile === 'S') {
-          ctx.fillStyle = 'rgba(40, 123, 103, 0.2)';
+          ctx.fillStyle = 'rgba(40, 123, 103, 0.22)';
           ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
           ctx.fillStyle = '#34D399';
           ctx.font = 'bold 9px monospace';
@@ -760,7 +984,6 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
           ctx.textBaseline = 'middle';
           ctx.fillText('START', px + TILE_SIZE / 2, py + TILE_SIZE / 2);
         } else if (tile === 'D') {
-          // Golden MACC Drop-Box (Goal)
           const pulse = 0.5 + 0.5 * Math.sin(timeSec * 5);
           ctx.fillStyle = `rgba(214, 170, 66, ${0.18 + pulse * 0.16})`;
           ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
@@ -771,15 +994,13 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
           ctx.strokeRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16);
           ctx.fillStyle = '#101B31';
           ctx.fillRect(px + 13, py + 14, TILE_SIZE - 26, 5);
-          ctx.fillStyle = '#101B31';
           ctx.font = 'bold 8px monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('MACC', px + TILE_SIZE / 2, py + 31);
         } else if (tile === 'K' && !state.hasKeycard) {
-          // Glowing Golden Keycard
           const bob = Math.sin(timeSec * 5) * 3;
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
           ctx.beginPath();
           ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, 16, 0, Math.PI * 2);
           ctx.fill();
@@ -794,11 +1015,16 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
           ctx.fillRect(px + 24, py + 20 + bob, 9, 3);
         } else if (tile === 'L') {
           if (state.hasKeycard) {
-            ctx.fillStyle = 'rgba(40, 123, 103, 0.26)';
+            ctx.fillStyle = 'rgba(40, 123, 103, 0.28)';
             ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
             ctx.strokeStyle = '#34D399';
             ctx.lineWidth = 2;
             ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+            ctx.fillStyle = '#A7F3D0';
+            ctx.font = 'bold 8px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('OPEN', px + TILE_SIZE / 2, py + TILE_SIZE / 2);
           } else {
             ctx.fillStyle = '#7F1D1D';
             ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
@@ -812,7 +1038,6 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
             ctx.fillText('LOCK', px + TILE_SIZE / 2, py + TILE_SIZE / 2);
           }
         } else if (tile === 'P') {
-          // Interactive Office Printer
           const pr = state.printers.find((item) => item.x === x && item.y === y);
           const active = pr && pr.timer > 0;
           ctx.fillStyle = active ? '#0284C7' : '#475569';
@@ -832,7 +1057,6 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
             ctx.fillText('♪', px + TILE_SIZE / 2, py + 6 + wave);
           }
         } else if (tile === 'B') {
-          // Timed Laser Barrier (Level 3)
           ctx.fillStyle = '#1E293B';
           ctx.fillRect(px + 2, py + 2, 8, TILE_SIZE - 4);
           ctx.fillRect(px + TILE_SIZE - 10, py + 2, 8, TILE_SIZE - 4);
@@ -849,6 +1073,48 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
         }
       }
     }
+  }
+
+  function drawVisionCone(originTileX, originTileY, angle, fovDeg, rangeTiles, isAlert) {
+    const ox = (originTileX + 0.5) * TILE_SIZE;
+    const oy = (originTileY + 0.5) * TILE_SIZE;
+    const halfFov = degToRad(fovDeg * 0.5);
+    const maxDist = rangeTiles * TILE_SIZE;
+    const rays = 28;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    for (let i = 0; i <= rays; i++) {
+      const a = angle - halfFov + (i / rays) * (halfFov * 2);
+      const hit = castRay(ox, oy, a, maxDist);
+      ctx.lineTo(hit.x, hit.y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = isAlert
+      ? hatchPatternAlert || 'rgba(244, 63, 94, 0.5)'
+      : hatchPatternSafe || 'rgba(214, 69, 76, 0.28)';
+    ctx.fill();
+    ctx.strokeStyle = isAlert ? 'rgba(254, 205, 211, 0.92)' : 'rgba(244, 63, 94, 0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSheetChar(sheet, cx, cy, dirRow, stepCol, size = 44) {
+    if (!sheet) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      sheet,
+      stepCol * FRAME_PX,
+      dirRow * FRAME_PX,
+      FRAME_PX,
+      FRAME_PX,
+      Math.round(cx - size / 2),
+      Math.round(cy - size / 2 - 2),
+      size,
+      size
+    );
   }
 
   function drawBadge(cx, cy, symbol, bgColor) {
@@ -868,8 +1134,7 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     ctx.restore();
   }
 
-  function drawEntities(timeSec) {
-    // 1. Vision cones first (under characters)
+  function drawEntities() {
     for (const c of state.cameras) {
       drawVisionCone(c.x, c.y, c.angle, c.fovDeg, c.visionRange, c.alertActive);
     }
@@ -877,23 +1142,15 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       drawVisionCone(g.x, g.y, g.angle, g.fovDeg, g.visionRange, g.alertActive);
     }
 
-    // 2. Tap path preview dots
     if (state.pathQueue.length > 0) {
       ctx.fillStyle = 'rgba(52, 211, 153, 0.55)';
       for (const node of state.pathQueue) {
         ctx.beginPath();
-        ctx.arc(
-          (node.x + 0.5) * TILE_SIZE,
-          (node.y + 0.5) * TILE_SIZE,
-          4,
-          0,
-          Math.PI * 2
-        );
+        ctx.arc((node.x + 0.5) * TILE_SIZE, (node.y + 0.5) * TILE_SIZE, 4, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // 3. CCTV Cameras
     for (const c of state.cameras) {
       const cx = (c.x + 0.5) * TILE_SIZE;
       const cy = (c.y + 0.5) * TILE_SIZE;
@@ -912,73 +1169,57 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
       else if (c.suspiciousTimer > 0) drawBadge(cx, cy - 22, '?', '#D97706');
     }
 
-    // 4. Patrolling Guards
-    for (const g of state.guards) {
-      const gx = (g.x + 0.5) * TILE_SIZE;
-      const gy = (g.y + 0.5) * TILE_SIZE;
-      const bob = Math.abs(Math.sin(g.bobPhase)) * 2.5;
-      const s = sprites[g.spriteKey];
-      if (s) {
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(s, gx - 21, gy - 23 - bob, 42, 42);
+    // Draw guards & player sorted by Y for proper top-down depth sorting!
+    const drawList = [
+      ...state.guards.map((g) => ({ type: 'guard', y: g.y, data: g })),
+      { type: 'player', y: state.player.y, data: state.player },
+    ].sort((a, b) => a.y - b.y);
+
+    for (const item of drawList) {
+      if (item.type === 'guard') {
+        const g = item.data;
+        const gx = (g.x + 0.5) * TILE_SIZE;
+        const gy = (g.y + 0.5) * TILE_SIZE;
+        const sheet = sprites[g.spriteKey] || sprites.security;
+        const stepCol = Math.floor(g.animPhase) % 2 === 0 ? 1 : 2;
+        drawSheetChar(sheet, gx, gy, angleToDirRow(g.angle), stepCol, 44);
+        if (g.alertActive) drawBadge(gx, gy - 28, '!', '#E11D48');
+        else if (g.suspiciousTimer > 0) drawBadge(gx, gy - 28, '?', '#D97706');
       } else {
-        ctx.fillStyle = '#A9363B';
-        ctx.fillRect(gx - 14, gy - 14 - bob, 28, 28);
-      }
+        const p = item.data;
+        const px = (p.x + 0.5) * TILE_SIZE;
+        const py = (p.y + 0.5) * TILE_SIZE;
+        if (state.disguiseTimer > 0) {
+          const ratio = state.disguiseTimer / DISGUISE_DURATION_SEC;
+          ctx.save();
+          ctx.strokeStyle = '#34D399';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(px, py, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+          ctx.stroke();
+          ctx.restore();
+          if (sprites.disguise) {
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(sprites.disguise, px - 20, py - 22, 40, 40);
+          }
+        } else {
+          const stepCol = p.moving ? (Math.floor(p.animPhase) % 2 === 0 ? 1 : 2) : 0;
+          drawSheetChar(sprites.maya, px, py, p.dirRow, stepCol, 44);
+        }
 
-      if (g.alertActive) {
-        drawBadge(gx, gy - 28, '!', '#E11D48');
-      } else if (g.suspiciousTimer > 0) {
-        drawBadge(gx, gy - 28, '?', '#D97706');
+        if (state.alertTimer > 0) {
+          const pct = Math.min(1, state.alertTimer / ALERT_GRACE_SEC);
+          ctx.save();
+          ctx.strokeStyle = '#FB7185';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(px, py, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     }
 
-    // 5. Player (Agent Maya OR Tall File Stack Disguise!)
-    const p = state.player;
-    const px = (p.x + 0.5) * TILE_SIZE;
-    const py = (p.y + 0.5) * TILE_SIZE;
-    const pbob = p.moving ? Math.abs(Math.sin(p.bobPhase)) * 3 : 0;
-
-    if (state.disguiseTimer > 0) {
-      // Glowing emerald disguise progress ring
-      const ratio = state.disguiseTimer / DISGUISE_DURATION_SEC;
-      ctx.save();
-      ctx.strokeStyle = '#34D399';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(px, py, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
-      ctx.stroke();
-      ctx.restore();
-
-      if (sprites.disguise) {
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(sprites.disguise, px - 20, py - 22, 40, 40);
-      }
-    } else if (sprites.player) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.save();
-      ctx.translate(px, py - pbob);
-      if (p.facing === 'left') ctx.scale(-1, 1);
-      ctx.drawImage(sprites.player, -21, -23, 42, 42);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = '#34D399';
-      ctx.fillRect(px - 14, py - 14 - pbob, 28, 28);
-    }
-
-    // Grace-window tension ring around player when spotted
-    if (state.alertTimer > 0) {
-      const pct = Math.min(1, state.alertTimer / ALERT_GRACE_SEC);
-      ctx.save();
-      ctx.strokeStyle = '#FB7185';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(px, py, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 6. Floating texts & damage flash
     for (const ft of state.floatingTexts) {
       const alpha = Math.max(0, ft.life / ft.maxLife);
       ctx.save();
@@ -998,11 +1239,49 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
     }
   }
 
+  function renderMinimap() {
+    if (!minimapCanvas) return;
+    const mctx = minimapCanvas.getContext('2d');
+    if (!mctx) return;
+    const cell = 8;
+    const mw = GRID_COLS * cell;
+    const mh = GRID_ROWS * cell;
+    if (minimapCanvas.width !== mw || minimapCanvas.height !== mh) {
+      minimapCanvas.width = mw;
+      minimapCanvas.height = mh;
+    }
+    mctx.fillStyle = '#070E1C';
+    mctx.fillRect(0, 0, mw, mh);
+
+    for (let y = 0; y < GRID_ROWS; y++) {
+      for (let x = 0; x < GRID_COLS; x++) {
+        const ch = state.grid[y]?.[x];
+        if (ch === '#') mctx.fillStyle = '#334155';
+        else if (ch === 'D') mctx.fillStyle = '#D6AA42';
+        else if (ch === 'K' && !state.hasKeycard) mctx.fillStyle = '#FBBF24';
+        else if (ch === 'L' && !state.hasKeycard) mctx.fillStyle = '#A9363B';
+        else if (ch === 'P') mctx.fillStyle = '#38BDF8';
+        else continue;
+        mctx.fillRect(x * cell, y * cell, cell - 1, cell - 1);
+      }
+    }
+
+    // Guards on radar (red dots)
+    mctx.fillStyle = '#F43F5E';
+    for (const g of state.guards) {
+      mctx.fillRect(Math.round(g.x * cell) + 1, Math.round(g.y * cell) + 1, 5, 5);
+    }
+    // Agent Maya on radar (bright emerald dot)
+    mctx.fillStyle = '#34D399';
+    mctx.fillRect(Math.round(state.player.x * cell) + 1, Math.round(state.player.y * cell) + 1, 6, 6);
+  }
+
   function render(timeSec) {
     resizeCanvas();
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
     drawGrid(timeSec);
-    drawEntities(timeSec);
+    drawEntities();
+    renderMinimap();
   }
 
   function loop(ts) {
@@ -1022,10 +1301,14 @@ export function createWhistleblowerEngine(canvas, callbacks = {}) {
   return {
     startNewGame,
     nextLevel,
+    setDirectionKey,
     setHeldDir,
     activateDisguise,
     interactNearbyPrinter,
     handleCanvasTap,
+    attachMinimap(el) {
+      minimapCanvas = el;
+    },
     destroy() {
       destroyed = true;
       if (rafId !== null) window.cancelAnimationFrame(rafId);
