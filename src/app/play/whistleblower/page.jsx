@@ -12,6 +12,8 @@ import {
   Heart,
   HelpCircle,
   KeyRound,
+  Maximize2,
+  Minimize2,
   Play,
   Printer,
   Radar,
@@ -59,9 +61,11 @@ function getStealthRank(score, totalAlarms, levelsCleared) {
 }
 
 export default function WhistleblowerPage() {
+  const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const minimapRef = useRef(null);
   const engineRef = useRef(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [hud, setHud] = useState({
     status: 'idle',
@@ -171,6 +175,40 @@ export default function WhistleblowerPage() {
     engineRef.current?.nextLevel();
   }, []);
 
+  useEffect(() => {
+    document.body.style.overflow = isFullscreen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      if (!document.fullscreenElement && isFullscreen) setIsFullscreen(false);
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, [isFullscreen]);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    playClick();
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      try {
+        await stageRef.current?.requestFullscreen?.();
+      } catch {
+        // CSS full-viewport fallback
+      }
+    } else {
+      setIsFullscreen(false);
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen?.();
+      } catch {
+        // Ignore
+      }
+    }
+  }, [isFullscreen]);
+
   const handleDpadDown = (dir) => (e) => {
     e.preventDefault();
     engineRef.current?.setHeldDir(dir);
@@ -245,10 +283,17 @@ export default function WhistleblowerPage() {
         )}
       </section>
 
-      {/* Main Institutional Stealth Cabinet */}
-      <section className="relative overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy-deep shadow-brutal-lg dark:border-amar-gold">
-        {/* Redesigned Top HUD: Left (AMAR + Floor) | Center (45s Timer + Stealth State) | Right (Score + Hearts) */}
-        <div className="grid grid-cols-1 gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2.5 text-white dark:border-amar-gold/50 sm:grid-cols-3 sm:items-center sm:px-4">
+      {/* Main Institutional Stealth Cabinet (Supports Mobile & Desktop Fullscreen!) */}
+      <section
+        ref={stageRef}
+        className={
+          isFullscreen
+            ? 'fixed inset-0 z-50 flex flex-col bg-amar-navy-deep p-1.5 sm:p-3'
+            : 'relative overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy-deep shadow-brutal-lg dark:border-amar-gold'
+        }
+      >
+        {/* Redesigned Top HUD: Left (AMAR + Floor) | Center (45s Timer + Stealth State) | Right (Hearts + Score + Fullscreen) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-4 border-amar-navy bg-amar-navy px-2.5 py-2 text-white dark:border-amar-gold/50 sm:px-4">
           {/* Top Left: AMAR Identity + Floor */}
           <div className="flex min-w-0 items-center gap-2">
             <img
@@ -274,10 +319,10 @@ export default function WhistleblowerPage() {
             </div>
           </div>
 
-          {/* Top Center: 45s Countdown + Stealth Status Pill */}
-          <div className="flex items-center justify-between gap-2 sm:justify-center">
+          {/* Center: 45s Countdown + Stealth Status Pill */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <span
-              className={`inline-flex items-center gap-1 rounded border-2 px-2.5 py-1 font-mono text-xs font-extrabold ${
+              className={`inline-flex items-center gap-1 rounded border-2 px-2 py-0.5 font-mono text-xs font-extrabold ${
                 hud.timeLeft <= 10
                   ? 'animate-pulse border-amar-red-bright bg-amar-red text-white'
                   : 'border-amar-graphite bg-amar-navy-deep text-white'
@@ -287,15 +332,15 @@ export default function WhistleblowerPage() {
               {hud.timeLeft}s
             </span>
             <span
-              className={`rounded border-2 px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-wider ${stealthBadgeClass}`}
+              className={`rounded border-2 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider ${stealthBadgeClass}`}
             >
               {hud.stealthState}
             </span>
           </div>
 
-          {/* Top Right: Score + Integrity Hearts */}
-          <div className="flex items-center justify-between gap-2.5 sm:justify-end">
-            <div className="flex items-center gap-1" aria-label={`Integrity hearts: ${hud.hearts}`}>
+          {/* Top Right: Hearts + Score + Fullscreen Button */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="flex items-center gap-0.5 sm:gap-1" aria-label={`Integrity hearts: ${hud.hearts}`}>
               {Array.from({ length: MAX_HEARTS }).map((_, i) => (
                 <Heart
                   key={i}
@@ -308,16 +353,38 @@ export default function WhistleblowerPage() {
               ))}
             </div>
             <div className="text-right font-mono">
-              <span className="text-sm font-bold text-amar-gold sm:text-base">
+              <span className="text-xs font-bold text-amar-gold sm:text-base">
                 {hud.score.toLocaleString()}
               </span>
-              <span className="ml-1 text-[10px] text-amar-silver/70">PTS</span>
+              <span className="ml-0.5 hidden text-[10px] text-amar-silver/70 sm:inline">PTS</span>
             </div>
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-lg border-2 border-black bg-amar-gold px-2.5 py-1 font-heading text-[11px] font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:min-h-[42px] sm:px-3 sm:text-xs"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="h-3.5 w-3.5" />
+                  <span>Exit</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Fullscreen</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
 
         {/* 13x9 Top-Down Stealth Canvas Viewport */}
-        <div className="relative mx-auto w-full max-w-[780px] select-none touch-none bg-[#0a1222]">
+        <div
+          className={`relative mx-auto flex w-full select-none touch-none items-center justify-center bg-[#0a1222] ${
+            isFullscreen ? 'min-h-0 flex-1 overflow-hidden' : 'max-w-[780px]'
+          }`}
+        >
           <canvas
             ref={canvasRef}
             onPointerDown={(e) => {
@@ -325,7 +392,11 @@ export default function WhistleblowerPage() {
               e.preventDefault();
               engineRef.current?.handleCanvasTap(e.clientX, e.clientY);
             }}
-            className="block aspect-[13/9] w-full cursor-pointer"
+            className={
+              isFullscreen
+                ? 'block max-h-full max-w-full aspect-[13/9] h-auto w-full cursor-pointer object-contain'
+                : 'block aspect-[13/9] w-full cursor-pointer'
+            }
             aria-label="Whistleblower top-down stealth canvas. Tap a floor tile to move or tap a printer to distract guards."
           />
 
@@ -414,12 +485,12 @@ export default function WhistleblowerPage() {
           )}
         </div>
 
-        {/* Redesigned Bottom HUD: Left (Minimap + D-Pad) | Center (Objective) | Right (HIDE & PRINTER) */}
-        <div className="border-t-4 border-amar-gold/50 bg-amar-navy px-3 py-3 text-white sm:px-4">
-          <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
-            {/* Bottom Left: Live Tactical Minimap + Touch D-Pad */}
-            <div className="flex items-center gap-3">
-              <div className="flex flex-col items-center rounded-lg border-2 border-amar-gold/60 bg-amar-navy-deep p-1.5 shadow-brutal-sm">
+        {/* Redesigned Bottom HUD: Mobile-friendly D-Pad + Actions (Radar shown on sm+ so mobile stays uncluttered!) */}
+        <div className="border-t-4 border-amar-gold/50 bg-amar-navy px-2.5 py-2.5 text-white sm:px-4 sm:py-3">
+          <div className="flex flex-col items-center justify-between gap-2.5 sm:flex-row sm:gap-3">
+            {/* Bottom Left: Live Tactical Minimap (sm+) + Touch D-Pad */}
+            <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-start">
+              <div className="hidden flex-col items-center rounded-lg border-2 border-amar-gold/60 bg-amar-navy-deep p-1.5 shadow-brutal-sm md:flex">
                 <span className="mb-1 inline-flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-amar-gold">
                   <Radar className="h-3 w-3" />
                   RADAR
@@ -432,7 +503,7 @@ export default function WhistleblowerPage() {
               </div>
 
               {/* Touch D-Pad */}
-              <div className="grid grid-cols-3 gap-1" aria-label="Directional pad">
+              <div className="grid shrink-0 grid-cols-3 gap-1" aria-label="Directional pad">
                 <div />
                 <button
                   type="button"
@@ -480,10 +551,44 @@ export default function WhistleblowerPage() {
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
+
+              {/* Mobile-only right-hand Action Stack right beside D-Pad (ergonomic twin-thumb controls!) */}
+              <div className="flex flex-1 flex-col gap-1.5 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => engineRef.current?.activateDisguise()}
+                  disabled={
+                    hud.status !== 'playing' || hud.disguiseCharges <= 0 || hud.disguiseActive
+                  }
+                  className={`inline-flex min-h-[46px] w-full cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                    hud.disguiseActive
+                      ? 'bg-amar-green-bright text-amar-navy'
+                      : 'bg-amar-gold text-amar-navy'
+                  }`}
+                >
+                  <EyeOff className="h-4 w-4 shrink-0" />
+                  <span>
+                    {hud.disguiseActive
+                      ? `HIDDEN (${hud.disguiseTimeLeft}s)`
+                      : `HIDE (${hud.disguiseCharges}×)`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => engineRef.current?.interactNearbyPrinter()}
+                  disabled={hud.status !== 'playing' || hud.printerActive}
+                  className={`inline-flex min-h-[44px] w-full cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                    hud.printerActive ? 'bg-sky-300 text-amar-navy' : 'bg-sky-500 text-amar-navy'
+                  }`}
+                >
+                  <Printer className="h-4 w-4 shrink-0" />
+                  <span>{hud.printerActive ? 'JAMMED ♪' : 'JAM PRINTER'}</span>
+                </button>
+              </div>
             </div>
 
             {/* Bottom Center: Mission Objective */}
-            <div className="max-w-xs text-center sm:text-left">
+            <div className="hidden max-w-xs text-left sm:block">
               <p className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-amar-gold">
                 <Target className="h-3.5 w-3.5" />
                 Current Objective
@@ -494,15 +599,15 @@ export default function WhistleblowerPage() {
               <p className="mt-0.5 font-mono text-[11px] text-amar-silver/75">{hud.levelTip}</p>
             </div>
 
-            {/* Bottom Right: HIDE [SPACE] & JAM PRINTER [E] */}
-            <div className="flex w-full gap-2 sm:w-auto sm:flex-col">
+            {/* Bottom Right (Desktop sm+): HIDE [SPACE] & JAM PRINTER [E] */}
+            <div className="hidden gap-2 sm:flex sm:flex-col">
               <button
                 type="button"
                 onClick={() => engineRef.current?.activateDisguise()}
                 disabled={
                   hud.status !== 'playing' || hud.disguiseCharges <= 0 || hud.disguiseActive
                 }
-                className={`inline-flex min-h-[46px] flex-1 cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3.5 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex min-h-[46px] cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3.5 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
                   hud.disguiseActive
                     ? 'bg-amar-green-bright text-amar-navy'
                     : 'bg-amar-gold text-amar-navy hover:bg-amar-gold-light'
@@ -520,7 +625,7 @@ export default function WhistleblowerPage() {
                 type="button"
                 onClick={() => engineRef.current?.interactNearbyPrinter()}
                 disabled={hud.status !== 'playing' || hud.printerActive}
-                className={`inline-flex min-h-[44px] flex-1 cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3.5 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex min-h-[44px] cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3.5 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
                   hud.printerActive
                     ? 'bg-sky-300 text-amar-navy'
                     : 'bg-sky-500 text-amar-navy hover:bg-sky-400'
