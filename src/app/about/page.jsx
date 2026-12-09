@@ -58,25 +58,57 @@ const CAST = [
     name: 'Agent AMAR',
     role: 'Lead Investigator',
     img: '/assets/characters/agent-amar.jpg',
-    bio: 'Young Malaysian campus auditor armed with a green audit tablet and unwavering ethics.',
+    fit: 'object-cover',
+    bio: 'Young Malaysian campus auditor armed with a green audit tablet, leading field runs and vault sweeps.',
+  },
+  {
+    name: 'Agent Maya',
+    role: 'Stealth Investigator',
+    img: '/assets/characters/whistleblower-agent.png',
+    fit: 'object-cover object-top',
+    bio: 'Undercover AMAR operative in Whistleblower, sneaking past CCTV and patrols to deliver secret audit files to MACC.',
   },
   {
     name: 'Integrity Mentor',
     role: 'Ethics Advisor',
     img: '/assets/characters/integrity-mentor.jpg',
+    fit: 'object-cover',
     bio: 'Guides players through tricky procurement and leadership dilemmas inside the Investigation Room.',
-  },
-  {
-    name: 'The Corruptor & Godfather',
-    role: 'Fictional Antagonists',
-    img: '/assets/characters/the-corruptor.jpg',
-    bio: 'Fictional game villains symbolizing bribery, rigged tenders, and abuse of power.',
   },
   {
     name: 'Integrity Guardian',
     role: 'Honor Emblem',
     img: '/assets/characters/integrity-guardian.jpg',
-    bio: 'Represents transparency, accountability, and top honors on the live campus leaderboard.',
+    fit: 'object-cover',
+    bio: 'Represents transparency, accountability, and top honors on the live 4-game campus leaderboard.',
+  },
+  {
+    name: 'The Corruptor',
+    role: 'Bribe Broker',
+    img: '/assets/characters/the-corruptor.jpg',
+    fit: 'object-cover',
+    bio: 'Fictional antagonist behind inflated club receipts, rigged tenders, and backroom kickbacks.',
+  },
+  {
+    name: 'Godfather Boss',
+    role: 'Audit Doom Boss (Wave 3+)',
+    img: '/assets/sprites/shady-boss.png',
+    fit: 'object-contain object-top p-0.5',
+    bio: 'Heavy 2-hit syndicate boss appearing in Audit Doom Wave 3+, shielding phantom contractors.',
+  },
+  {
+    name: 'Corrupt Contractor',
+    role: 'Patrol Enforcer',
+    img: '/assets/sprites/whistleblower/contractor-idle.png',
+    fit: 'object-contain object-top p-0.5',
+    bio: 'Flashlight-wielding security enforcer patrolling Treasury and Archive corridors in Whistleblower.',
+  },
+  {
+    name: 'Syndicate Kingpin',
+    role: 'Executive Mafia Boss',
+    img: '/assets/sprites/whistleblower/mafia-idle.png',
+    fit: 'object-contain object-top p-0.5',
+    bio: 'Crimson-coated kingpin clutching a golden briefcase—guards the Executive Office and leads Audit Doom Wave 5+.',
   },
 ];
 
@@ -212,7 +244,7 @@ export default function AboutPage() {
                 <img
                   src={char.img}
                   alt={char.name}
-                  className="pixel-art h-full w-full object-cover"
+                  className={`pixel-art h-full w-full ${char.fit || 'object-cover'}`}
                 />
               </div>
               <div className="min-w-0">

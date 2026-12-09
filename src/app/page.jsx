@@ -115,24 +115,56 @@ const CAST = [
     role: 'Lead Investigator',
     img: '/assets/characters/agent-amar.jpg',
     accent: 'border-amar-green',
+    fit: 'object-cover',
+  },
+  {
+    name: 'Agent Maya',
+    role: 'Stealth Investigator',
+    img: '/assets/characters/whistleblower-agent.png',
+    accent: 'border-amar-green',
+    fit: 'object-cover object-top',
   },
   {
     name: 'Integrity Mentor',
     role: 'Ethics Advisor',
     img: '/assets/characters/integrity-mentor.jpg',
     accent: 'border-amar-gold',
-  },
-  {
-    name: 'The Corruptor',
-    role: 'Fictional Antagonist',
-    img: '/assets/characters/the-corruptor.jpg',
-    accent: 'border-amar-red',
+    fit: 'object-cover',
   },
   {
     name: 'Integrity Guardian',
     role: 'Honor Emblem',
     img: '/assets/characters/integrity-guardian.jpg',
     accent: 'border-amar-gold',
+    fit: 'object-cover',
+  },
+  {
+    name: 'The Corruptor',
+    role: 'Bribe Broker',
+    img: '/assets/characters/the-corruptor.jpg',
+    accent: 'border-amar-red',
+    fit: 'object-cover',
+  },
+  {
+    name: 'Godfather Boss',
+    role: 'Vault Boss (W3+)',
+    img: '/assets/sprites/shady-boss.png',
+    accent: 'border-amar-red',
+    fit: 'object-contain object-top p-0.5',
+  },
+  {
+    name: 'Corrupt Contractor',
+    role: 'Patrol Enforcer',
+    img: '/assets/sprites/whistleblower/contractor-idle.png',
+    accent: 'border-amar-red',
+    fit: 'object-contain object-top p-0.5',
+  },
+  {
+    name: 'Syndicate Kingpin',
+    role: 'Executive Mafia Boss',
+    img: '/assets/sprites/whistleblower/mafia-idle.png',
+    accent: 'border-amar-red',
+    fit: 'object-contain object-top p-0.5',
   },
 ];
 
@@ -525,7 +557,7 @@ export default function HubPage() {
                 <img
                   src={c.img}
                   alt={c.name}
-                  className="pixel-art h-full w-full object-cover"
+                  className={`pixel-art h-full w-full ${c.fit || 'object-cover'}`}
                 />
               </div>
               <div className="min-w-0">
@@ -556,7 +588,7 @@ export default function HubPage() {
               Live Campus Leaderboard
             </h2>
             <p className="text-xs font-medium text-amar-navy/85 sm:text-sm">
-              Combined Top 20 rankings across Audit Run, Audit Doom, and Integrity Swipe.
+              Combined Top 20 rankings across Audit Run, Audit Doom, Integrity Swipe, and Whistleblower.
             </p>
           </div>
         </div>
