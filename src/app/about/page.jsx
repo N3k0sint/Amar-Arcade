@@ -275,7 +275,7 @@ export default function AboutPage() {
           </h2>
           <p className="mt-2.5 text-sm text-amar-graphite dark:text-amar-silver/90">
             Designed &amp; developed by{' '}
-            <strong className="text-amar-navy dark:text-white">Jamal Gabriel</strong> for the AMAR
+            <strong className="text-amar-navy dark:text-white">N3k0sint</strong> for the AMAR
             Anti-Corruption &amp; Integrity Club.
           </p>
           <div className="mt-3 flex flex-wrap gap-2 font-mono text-[11px] font-semibold">
@@ -301,7 +301,7 @@ export default function AboutPage() {
           <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
             Released under the <strong>GNU General Public License v3.0 (GPL-3.0)</strong> —
             Copyright © 2026{' '}
-            <strong className="text-amar-navy dark:text-white">Jamal Gabriel</strong>. Student clubs
+            <strong className="text-amar-navy dark:text-white">N3k0sint</strong>. Student clubs
             and educators are welcome to learn from, modify, and share this project under the same
             open-source license while retaining attribution. See also our{' '}
             <Link

@@ -3,7 +3,7 @@
 An illustrated 16-bit retro-arcade web game hub built for a Malaysian university anti-corruption & integrity club (**AMAR**). Players register an agent codename on the first-page HQ Login Terminal, take on **4 distinct integrity game cartridges**, and compete on a live 5-tab campus leaderboard powered by **Next.js 15** and **Turso / libSQL**.
 
 - **Live Demo:** [https://amar-arcade.vercel.app](https://amar-arcade.vercel.app)
-- **Developer:** Jamal Gabriel
+- **Developer:** N3k0sint
 - **License:** [GNU General Public License v3.0 (GPL-3.0)](./LICENSE)
 
 ---
@@ -213,5 +213,5 @@ src/
 
 ## License & Credits
 
-Designed & developed by **Jamal Gabriel** (`Copyright © 2026 Jamal Gabriel`) as an educational anti-corruption & integrity club project.  
+Designed & developed by **N3k0sint** (`Copyright © 2026 N3k0sint`) as an educational anti-corruption & integrity club project.  
 Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](./LICENSE)**.

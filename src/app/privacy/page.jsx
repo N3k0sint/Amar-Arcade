@@ -286,7 +286,7 @@ export default function PrivacyPolicyPage() {
           </Link>
           . If you switched devices or cleared your browser and need an older leaderboard entry
           removed manually, simply reach out to the AMAR Club committee or maintainer{' '}
-          <strong className="text-amar-navy dark:text-white">Jamal Gabriel</strong>.
+          <strong className="text-amar-navy dark:text-white">N3k0sint</strong>.
         </p>
       </section>
     </main>

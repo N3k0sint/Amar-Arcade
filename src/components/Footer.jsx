@@ -33,7 +33,7 @@ export default function Footer() {
               AMAR Integrity Arcade
             </p>
             <p className="font-mono text-[11px] text-amar-graphite dark:text-amar-silver/70">
-              Built by <span className="font-semibold text-amar-navy dark:text-white">Jamal Gabriel</span> • Educational Anti-Corruption Initiative
+              Built by <span className="font-semibold text-amar-navy dark:text-white">N3k0sint</span> • Educational Anti-Corruption Initiative
             </p>
           </div>
         </div>
