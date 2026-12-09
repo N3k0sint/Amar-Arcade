@@ -15,7 +15,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import ResultCard from '@/components/ResultCard';
-import { playClick, playCollect, playError } from '@/lib/sound';
+import { playClick, playCollect, playError, playJump } from '@/lib/sound';
 import { createAuditRunEngine } from './gameEngine';
 
 function getAuditRunRank(score) {
@@ -66,18 +66,10 @@ export default function AuditRunPage() {
     if (!canvas) return undefined;
 
     const engine = createAuditRunEngine(canvas, {
-      onHudUpdate: (nextHud) => {
-        setHud(nextHud);
-      },
-      onJump: () => {
-        playClick();
-      },
-      onCollect: () => {
-        playCollect();
-      },
-      onCrash: () => {
-        playError();
-      },
+      onHudUpdate: (nextHud) => setHud(nextHud),
+      onJump: () => playJump(),
+      onCollect: () => playCollect(),
+      onCrash: () => playError(),
       onGameOver: (summary) => {
         setSessionBest((prev) => Math.max(prev, summary.score));
         setIsDuckPressed(false);
@@ -94,11 +86,7 @@ export default function AuditRunPage() {
   }, []);
 
   useEffect(() => {
-    if (isFullscreen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    document.body.style.overflow = isFullscreen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
     };
@@ -138,7 +126,7 @@ export default function AuditRunPage() {
           window.screen.orientation.unlock();
         }
       } catch {
-        // Ignore if native fullscreen wasn't active
+        // Ignore
       }
     }
   }, [isFullscreen]);
@@ -159,9 +147,7 @@ export default function AuditRunPage() {
 
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         e.preventDefault();
-        if (!e.repeat) {
-          engineRef.current?.jump();
-        }
+        if (!e.repeat) engineRef.current?.jump();
       } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
         e.preventDefault();
         setIsDuckPressed(true);
@@ -216,9 +202,9 @@ export default function AuditRunPage() {
   const rankInfo = gameOverResult ? getAuditRunRank(gameOverResult.score) : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 overflow-x-hidden px-3 py-4 sm:px-6 sm:py-7">
-      {/* Collapsible How to Play Tip */}
-      <section className="rounded-xl border border-emerald-500/25 bg-slate-900/80">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
+      {/* Collapsible How to Play */}
+      <section className="overflow-hidden rounded-xl border-2 border-black bg-[#fdfbf4] shadow-brutal-sm dark:border-emerald-400/70 dark:bg-[#111827]">
         <button
           type="button"
           onClick={() => {
@@ -226,11 +212,11 @@ export default function AuditRunPage() {
             setShowHowToPlay((prev) => !prev);
           }}
           aria-expanded={showHowToPlay}
-          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-emerald-300 transition hover:bg-slate-800/60 sm:text-sm"
+          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left font-arcade text-xs font-bold uppercase text-zinc-950 transition hover:bg-emerald-200 dark:text-emerald-400 dark:hover:bg-zinc-800"
         >
           <span className="inline-flex items-center gap-2">
             <HelpCircle className="h-4 w-4 shrink-0" />
-            How to Play — Audit Run
+            HOW TO PLAY — AUDIT RUN
           </span>
           <ChevronDown
             className={`h-4 w-4 shrink-0 transition-transform ${
@@ -239,81 +225,79 @@ export default function AuditRunPage() {
           />
         </button>
         {showHowToPlay && (
-          <ul className="space-y-1.5 border-t border-slate-800 px-4 py-3 text-xs leading-relaxed text-slate-300 sm:text-sm">
+          <ul className="space-y-1.5 border-t-2 border-black bg-emerald-50 px-4 py-3 font-mono text-xs leading-relaxed text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
             <li>
-              • <strong>Jump:</strong> Press <code className="text-emerald-300">Space</code> /{' '}
-              <code className="text-emerald-300">↑</code>, tap the canvas, or press{' '}
-              <strong>JUMP</strong> to leap over Bribe Envelopes and Fake Tenders.
+              • <strong>JUMP:</strong> Press <code>Space</code> / <code>↑</code>, tap the screen,
+              or press <strong>JUMP</strong> to clear Bribe Envelopes &amp; Fake Tenders.
             </li>
             <li>
-              • <strong>Duck / Slide:</strong> Hold <code className="text-amber-300">↓</code> or
-              press <strong>DUCK</strong> to slide under mid-air Shady Deals.
+              • <strong>DUCK / SLIDE:</strong> Hold <code>↓</code> or press <strong>DUCK</strong>{' '}
+              to slide under flying Shady Deals.
             </li>
             <li>
-              • <strong>Score Big:</strong> Grab <strong>Truth Files</strong> &amp;{' '}
-              <strong>Integrity Stars</strong> (+50 pts). Speed ramps up every 10 seconds, and your
-              best score syncs to the campus leaderboard!
+              • <strong>BONUS:</strong> Grab Truth Files &amp; Integrity Stars for{' '}
+              <strong>+50 pts</strong>. Speed increases every 10 seconds!
             </li>
           </ul>
         )}
       </section>
 
-      {/* Top Game HUD */}
+      {/* Neo-Brutalist HUD */}
       <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-        <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Score
+        <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
+          <p className="font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
+            SCORE
           </p>
-          <p className="mt-1 truncate font-arcade text-base font-bold text-amber-400 sm:text-lg">
+          <p className="mt-0.5 truncate font-arcade text-xl font-bold text-amber-600 dark:text-amber-400">
             {hud.score.toLocaleString()}
           </p>
         </div>
 
-        <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
-          <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            <Trophy className="h-3 w-3 shrink-0 text-amber-400" />
-            Session Best
+        <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
+          <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
+            <Trophy className="h-3 w-3 shrink-0 text-amber-500" />
+            SESSION BEST
           </p>
-          <p className="mt-1 truncate font-mono text-lg font-bold text-slate-100">
+          <p className="mt-0.5 truncate font-arcade text-xl font-bold">
             {Math.max(sessionBest, hud.score).toLocaleString()}
           </p>
         </div>
 
-        <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
-          <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            <Gauge className="h-3 w-3 shrink-0 text-emerald-400" />
-            Speed Tier
+        <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
+          <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
+            <Gauge className="h-3 w-3 shrink-0 text-emerald-500" />
+            SPEED TIER
           </p>
-          <p className="mt-1 font-mono text-lg font-bold text-emerald-400">
+          <p className="mt-0.5 font-arcade text-xl font-bold text-emerald-600 dark:text-emerald-400">
             LVL {hud.speedLevel}
           </p>
         </div>
 
-        <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5">
-          <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            <FileCheck2 className="h-3 w-3 shrink-0 text-emerald-400" />
-            Evidence (+50)
+        <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
+          <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
+            <FileCheck2 className="h-3 w-3 shrink-0 text-emerald-500" />
+            FILES (+50)
           </p>
-          <p className="mt-1 font-mono text-lg font-bold text-emerald-300">
+          <p className="mt-0.5 font-arcade text-xl font-bold text-emerald-600 dark:text-emerald-400">
             {hud.collectibles}
           </p>
         </div>
       </section>
 
-      {/* Responsive & Fullscreen-Capable Game Stage */}
+      {/* Retro Arcade Cabinet Screen */}
       <section
         ref={stageContainerRef}
         className={
           isFullscreen
-            ? 'fixed inset-0 z-50 flex flex-col bg-slate-950 p-2.5 sm:p-4'
-            : 'relative overflow-hidden rounded-2xl border border-emerald-500/35 bg-slate-950 shadow-[0_0_40px_rgba(16,185,129,0.14)]'
+            ? 'fixed inset-0 z-50 flex flex-col bg-zinc-950 p-2.5 sm:p-4'
+            : 'relative overflow-hidden rounded-xl border-4 border-black bg-zinc-950 shadow-brutal-lg dark:border-emerald-400'
         }
       >
-        {/* Stage Top Bar */}
-        <div className="flex items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-900/90 px-3 py-2">
-          <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-slate-300">
+        {/* Cabinet Top Bezel */}
+        <div className="flex items-center justify-between gap-2 border-b-4 border-black bg-zinc-900 px-3 py-2 text-white">
+          <div className="flex min-w-0 items-center gap-2 font-arcade text-[11px]">
             <span
-              className={`h-2 w-2 shrink-0 rounded-full ${
+              className={`h-2.5 w-2.5 shrink-0 rounded-full border border-black ${
                 hud.status === 'running'
                   ? 'animate-pulse bg-emerald-400'
                   : hud.status === 'gameover'
@@ -331,13 +315,9 @@ export default function AuditRunPage() {
           </div>
 
           {isFullscreen && (
-            <div className="flex items-center gap-3 font-mono text-xs sm:text-sm">
-              <span className="font-bold text-amber-400">
-                SCORE: {hud.score.toLocaleString()}
-              </span>
-              <span className="hidden text-emerald-400 sm:inline">
-                LVL {hud.speedLevel}
-              </span>
+            <div className="flex items-center gap-3 font-arcade text-xs sm:text-sm">
+              <span className="text-amber-400">SCORE: {hud.score.toLocaleString()}</span>
+              <span className="hidden text-emerald-400 sm:inline">LVL {hud.speedLevel}</span>
             </div>
           )}
 
@@ -345,17 +325,17 @@ export default function AuditRunPage() {
             type="button"
             onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? 'Exit fullscreen mode' : 'Enter fullscreen mode'}
-            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/25"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-emerald-400 px-3 py-1.5 font-arcade text-xs font-bold uppercase text-zinc-950 shadow-brutal-sm transition hover:bg-emerald-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
           >
             {isFullscreen ? (
               <>
                 <Minimize2 className="h-4 w-4" />
-                <span>Exit</span>
+                <span>EXIT</span>
               </>
             ) : (
               <>
                 <Maximize2 className="h-4 w-4" />
-                <span>Fullscreen</span>
+                <span>FULLSCREEN</span>
               </>
             )}
           </button>
@@ -372,7 +352,6 @@ export default function AuditRunPage() {
         >
           <canvas ref={canvasRef} className="block h-full w-full" />
 
-          {/* Corner DUCK button for desktop/tablet touch users */}
           {!isFullscreen && (
             <button
               type="button"
@@ -381,10 +360,10 @@ export default function AuditRunPage() {
               onPointerLeave={handleDuckUp}
               onPointerCancel={handleDuckUp}
               aria-label="Hold to duck or slide"
-              className={`absolute bottom-3 right-3 z-20 hidden min-h-[48px] min-w-[96px] select-none touch-none items-center justify-center gap-1.5 rounded-xl border px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider shadow-lg backdrop-blur-sm transition sm:inline-flex ${
+              className={`absolute bottom-3 right-3 z-20 hidden min-h-[48px] min-w-[96px] select-none touch-none items-center justify-center gap-1.5 rounded-lg border-2 border-black px-4 py-2 font-arcade text-xs font-bold uppercase shadow-brutal-sm transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:inline-flex ${
                 isDuckPressed
-                  ? 'scale-95 border-amber-300 bg-amber-400 text-slate-950'
-                  : 'border-emerald-400/50 bg-slate-900/80 text-emerald-300 hover:bg-slate-800/90'
+                  ? 'bg-amber-400 text-zinc-950'
+                  : 'bg-emerald-400 text-zinc-950 hover:bg-emerald-300'
               }`}
             >
               <ArrowDown className="h-4 w-4" />
@@ -395,7 +374,7 @@ export default function AuditRunPage() {
 
         {/* Dedicated Arcade Touch Control Deck on Mobile & Fullscreen */}
         <div
-          className={`grid grid-cols-2 gap-2.5 border-t border-slate-800/90 bg-slate-900/95 p-2.5 ${
+          className={`grid grid-cols-2 gap-2.5 border-t-4 border-black bg-zinc-900 p-2.5 ${
             isFullscreen ? 'grid' : 'grid sm:hidden'
           }`}
         >
@@ -403,7 +382,7 @@ export default function AuditRunPage() {
             type="button"
             onPointerDown={handleJumpButtonDown}
             aria-label="Tap to jump"
-            className="inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-xl border border-emerald-400/60 bg-emerald-500/20 px-4 py-3 font-mono text-sm font-bold uppercase tracking-wider text-emerald-300 active:scale-95 active:bg-emerald-500 active:text-slate-950"
+            className="inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black bg-emerald-400 px-4 py-3 font-arcade text-sm font-bold uppercase text-zinc-950 shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
           >
             <ArrowUp className="h-5 w-5" />
             JUMP
@@ -416,10 +395,10 @@ export default function AuditRunPage() {
             onPointerLeave={handleDuckUp}
             onPointerCancel={handleDuckUp}
             aria-label="Hold to duck or slide"
-            className={`inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-xl border px-4 py-3 font-mono text-sm font-bold uppercase tracking-wider transition ${
+            className={`inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black px-4 py-3 font-arcade text-sm font-bold uppercase shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
               isDuckPressed
-                ? 'scale-95 border-amber-300 bg-amber-400 text-slate-950'
-                : 'border-amber-400/50 bg-amber-500/15 text-amber-300'
+                ? 'bg-rose-500 text-white'
+                : 'bg-amber-400 text-zinc-950'
             }`}
           >
             <ArrowDown className="h-5 w-5" />
@@ -427,7 +406,6 @@ export default function AuditRunPage() {
           </button>
         </div>
 
-        {/* Game Over ResultCard -> auto-POSTs to /api/leaderboard with game="audit_run" */}
         <ResultCard
           isOpen={Boolean(gameOverResult)}
           game="audit_run"
@@ -453,39 +431,38 @@ export default function AuditRunPage() {
         />
       </section>
 
-      {/* Controls & Field Legend */}
+      {/* Controls & Field Intel Cards */}
       <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-800/90 bg-slate-900/75 p-4">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-            Controls
+        <div className="rounded-xl border-2 border-black bg-[#fdfbf4] p-4 shadow-brutal-sm dark:bg-[#111827]">
+          <h2 className="font-arcade text-xs font-bold uppercase text-zinc-950 dark:text-white">
+            CONTROLS
           </h2>
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-slate-300">
-            <span className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-emerald-300">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
+            <span className="inline-flex items-center gap-1 rounded border-2 border-black bg-emerald-300 px-2.5 py-1 text-zinc-950">
               <ArrowUp className="h-3.5 w-3.5" />
               SPACE / ↑ / TAP
             </span>
-            <span className="text-slate-400">Jump</span>
-            <span className="mx-1 text-slate-700">•</span>
-            <span className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-amber-300">
+            <span className="text-zinc-600 dark:text-zinc-400">Jump</span>
+            <span className="inline-flex items-center gap-1 rounded border-2 border-black bg-amber-300 px-2.5 py-1 text-zinc-950">
               <ArrowDown className="h-3.5 w-3.5" />
-              ↓ / DUCK BTN
+              ↓ / DUCK
             </span>
-            <span className="text-slate-400">Duck / Fast-Fall</span>
+            <span className="text-zinc-600 dark:text-zinc-400">Slide</span>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800/90 bg-slate-900/75 p-4">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-            Field Intel
+        <div className="rounded-xl border-2 border-black bg-[#fdfbf4] p-4 shadow-brutal-sm dark:bg-[#111827]">
+          <h2 className="font-arcade text-xs font-bold uppercase text-zinc-950 dark:text-white">
+            FIELD INTEL
           </h2>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
               <Sparkles className="h-3.5 w-3.5" />
-              Truth Files &amp; Integrity Stars: <strong>+50</strong>
+              Truth Files &amp; Stars: +50
             </span>
-            <span className="inline-flex items-center gap-1.5 text-rose-400">
+            <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
               <ShieldAlert className="h-3.5 w-3.5" />
-              Bribes, Fake Tenders &amp; Shady Deals: <strong>Avoid!</strong>
+              Bribes &amp; Shady Deals: Avoid!
             </span>
           </div>
         </div>

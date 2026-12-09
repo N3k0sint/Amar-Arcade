@@ -7,7 +7,8 @@ import {
   ArrowLeft,
   Check,
   Edit3,
-  ShieldCheck,
+  Moon,
+  Sun,
   Trophy,
   User,
   Volume2,
@@ -19,6 +20,7 @@ import {
   saveStoredNickname,
 } from '@/lib/player';
 import { isMuted, playClick, playCollect, toggleMute } from '@/lib/sound';
+import { getStoredTheme, THEME_EVENT, toggleTheme } from '@/lib/theme';
 import LeaderboardModal from './LeaderboardModal';
 
 export default function Navbar() {
@@ -29,17 +31,26 @@ export default function Navbar() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [muted, setMuted] = useState(false);
+  const [theme, setTheme] = useState('dark');
   const [showLeaderboard, setShowLeaderboard] = useState(false);
 
   useEffect(() => {
     setNickname(getStoredNickname());
     setMuted(isMuted());
+    setTheme(getStoredTheme());
 
     const handleNicknameSync = (e) => {
       setNickname(e.detail ?? getStoredNickname());
     };
+    const handleThemeSync = (e) => {
+      setTheme(e.detail ?? getStoredTheme());
+    };
     window.addEventListener(NICKNAME_EVENT, handleNicknameSync);
-    return () => window.removeEventListener(NICKNAME_EVENT, handleNicknameSync);
+    window.addEventListener(THEME_EVENT, handleThemeSync);
+    return () => {
+      window.removeEventListener(NICKNAME_EVENT, handleNicknameSync);
+      window.removeEventListener(THEME_EVENT, handleThemeSync);
+    };
   }, []);
 
   const handleSaveInline = (e) => {
@@ -57,11 +68,17 @@ export default function Navbar() {
     setMuted(nextMuted);
   };
 
+  const handleToggleTheme = () => {
+    playClick();
+    const nextTheme = toggleTheme();
+    setTheme(nextTheme);
+  };
+
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
-          {/* Left: Brand Logo + Back to HQ when inside a game */}
+      <header className="sticky top-0 z-40 border-b-4 border-black bg-amber-50 dark:border-emerald-500/80 dark:bg-[#111827]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+          {/* Left: AMAR Crest + Back to HQ */}
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href="/"
@@ -69,15 +86,19 @@ export default function Navbar() {
               className="group flex min-h-[44px] items-center gap-2 text-left sm:gap-2.5"
               aria-label="AMAR HQ"
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.2)] transition-transform group-hover:scale-105">
-                <ShieldCheck className="h-5 w-5" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-black bg-white p-0.5 shadow-brutal-sm transition-transform group-hover:-rotate-3">
+                <img
+                  src="/amar-icon.png"
+                  alt="AMAR MIIT Logo"
+                  className="h-full w-full rounded object-contain"
+                />
               </div>
-              <div className={inGame ? 'hidden min-w-0 sm:block' : 'min-w-0'}>
-                <div className="truncate font-arcade text-[11px] font-bold tracking-wider text-emerald-400 sm:text-sm">
+              <div className={inGame ? 'hidden min-w-0 sm:block' : 'hidden min-w-0 sm:block'}>
+                <div className="truncate font-arcade text-sm font-bold tracking-wider text-zinc-950 dark:text-emerald-400 sm:text-base">
                   AMAR HQ
                 </div>
-                <p className="hidden text-[11px] font-medium tracking-wide text-slate-400 sm:block">
-                  INTEGRITY ARCADE
+                <p className="hidden font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-600 dark:text-zinc-400 sm:block">
+                  TERMINAL v2.0
                 </p>
               </div>
             </Link>
@@ -86,7 +107,7 @@ export default function Navbar() {
               <Link
                 href="/"
                 onClick={() => playClick()}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:bg-slate-800 hover:text-emerald-300 sm:ml-1 sm:px-3 sm:text-sm"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border-2 border-black bg-white px-2.5 py-2 font-mono text-xs font-bold uppercase text-zinc-950 shadow-brutal-sm transition hover:bg-amber-200 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 sm:px-3"
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span className="hidden sm:inline">Back to HQ</span>
@@ -95,8 +116,8 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Right: Editable Nickname + Leaderboard + Sound Mute */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          {/* Right: Codename + Leaderboard + Theme + Mute */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {editing ? (
               <form onSubmit={handleSaveInline} className="flex items-center gap-1">
                 <input
@@ -107,12 +128,12 @@ export default function Navbar() {
                   placeholder="Codename"
                   aria-label="Edit player nickname"
                   autoFocus
-                  className="h-11 w-24 rounded-lg border border-emerald-400/60 bg-slate-900 px-2 font-mono text-xs text-white outline-none sm:w-36 sm:px-2.5 sm:text-sm"
+                  className="h-11 w-24 rounded-lg border-2 border-black bg-white px-2 font-mono text-xs font-bold text-zinc-950 outline-none focus:bg-amber-50 dark:bg-zinc-900 dark:text-white sm:w-36 sm:px-2.5 sm:text-sm"
                 />
                 <button
                   type="submit"
                   aria-label="Save nickname"
-                  className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg bg-emerald-500 text-slate-950 transition hover:bg-emerald-400"
+                  className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border-2 border-black bg-emerald-400 text-zinc-950 shadow-brutal-sm transition hover:bg-emerald-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
                 >
                   <Check className="h-4 w-4" />
                 </button>
@@ -126,13 +147,13 @@ export default function Navbar() {
                   setEditing(true);
                 }}
                 title="Click to edit your agent codename"
-                className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-xs transition hover:border-amber-400/50 sm:gap-2 sm:px-3 sm:text-sm"
+                className="flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg border-2 border-black bg-white px-2 py-1.5 text-xs font-bold text-zinc-950 shadow-brutal-sm transition hover:bg-amber-100 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 sm:gap-2 sm:px-3 sm:text-sm"
               >
-                <User className="h-3.5 w-3.5 shrink-0 text-amber-400 sm:h-4 sm:w-4" />
-                <span className="max-w-[74px] truncate font-mono font-semibold text-slate-100 sm:max-w-[140px]">
+                <User className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400 sm:h-4 sm:w-4" />
+                <span className={`${inGame ? 'max-w-[52px]' : 'max-w-[68px]'} truncate font-mono font-bold sm:max-w-[130px]`}>
                   {nickname || 'Set Name'}
                 </span>
-                <Edit3 className="hidden h-3 w-3 text-slate-400 sm:inline" />
+                <Edit3 className="hidden h-3 w-3 text-zinc-500 sm:inline" />
               </button>
             )}
 
@@ -143,10 +164,20 @@ export default function Navbar() {
                 setShowLeaderboard(true);
               }}
               aria-label="Open Leaderboard"
-              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25 sm:px-3.5 sm:text-sm"
+              className="inline-flex h-11 min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-black bg-amber-400 px-2.5 py-2 font-arcade text-xs font-bold text-zinc-950 shadow-brutal-sm transition hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:px-3.5"
             >
               <Trophy className="h-4 w-4 shrink-0" />
-              <span className="hidden md:inline">Leaderboard</span>
+              <span className="hidden md:inline">RANKS</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-black bg-white text-zinc-900 shadow-brutal-sm transition hover:bg-amber-100 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none dark:bg-zinc-900 dark:text-amber-300 dark:hover:bg-zinc-800"
+            >
+              {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
 
             <button
@@ -154,10 +185,10 @@ export default function Navbar() {
               onClick={handleToggleMute}
               aria-label={muted ? 'Unmute arcade sound effects' : 'Mute arcade sound effects'}
               title={muted ? 'Sound Off — Click to Unmute' : 'Sound On — Click to Mute'}
-              className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition ${
+              className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-black shadow-brutal-sm transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
                 muted
-                  ? 'border-rose-500/40 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20'
-                  : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+                  ? 'bg-rose-500 text-white hover:bg-rose-400'
+                  : 'bg-emerald-400 text-zinc-950 hover:bg-emerald-300'
               }`}
             >
               {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}

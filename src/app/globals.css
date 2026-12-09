@@ -9,24 +9,95 @@
     max-width: 100%;
   }
 
+  /* Light Mode: Crisp retro archival paper-grid */
   body {
-    background-color: #020617;
+    background-color: #f3efe6;
     background-image:
-      radial-gradient(circle at 20% 0%, rgba(16, 185, 129, 0.12), transparent 40%),
-      radial-gradient(circle at 80% 10%, rgba(245, 158, 11, 0.08), transparent 35%),
-      linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      linear-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
     min-height: 100vh;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  /* Dark Mode: Bold retro arcade terminal grid */
+  .dark body {
+    background-color: #0b0f19;
+    background-image:
+      linear-gradient(rgba(16, 185, 129, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(16, 185, 129, 0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
   }
 }
 
+/* Tactile CRT scanline texture */
 .arcade-scanlines {
   background-image: repeating-linear-gradient(
     0deg,
-    rgba(255, 255, 255, 0.025) 0px,
-    rgba(255, 255, 255, 0.025) 1px,
+    rgba(0, 0, 0, 0.04) 0px,
+    rgba(0, 0, 0, 0.04) 1px,
     transparent 1px,
     transparent 3px
   );
+}
+
+.dark .arcade-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Auditor's Green Cutting-Mat Desk surface */
+.desk-mat {
+  background-color: #144532;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+}
+
+/* Subtle archival paper grain texture */
+.paper-grain {
+  background-color: #f4efe1;
+  background-image:
+    radial-gradient(rgba(120, 95, 60, 0.07) 1px, transparent 0),
+    repeating-linear-gradient(
+      0deg,
+      rgba(120, 95, 60, 0.025) 0px,
+      rgba(120, 95, 60, 0.025) 1px,
+      transparent 1px,
+      transparent 24px
+    );
+  background-size: 14px 14px, 100% 24px;
+}
+
+/* Perforated top & bottom paper tear edge */
+.perforated-paper {
+  position: relative;
+}
+
+.perforated-paper::before,
+.perforated-paper::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 6px 4px, #144532 2.5px, transparent 2.8px);
+  background-size: 14px 8px;
+}
+
+.perforated-paper::before {
+  top: -1px;
+}
+
+.perforated-paper::after {
+  bottom: -1px;
 }

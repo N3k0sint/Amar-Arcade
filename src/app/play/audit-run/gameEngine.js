@@ -62,6 +62,25 @@ function createStars(count) {
 export function createAuditRunEngine(canvas, callbacks = {}) {
   const ctx = canvas.getContext('2d');
 
+  // Optional PNG sprite overrides from /public/assets/audit-run/manifest.json
+  const sprites = {};
+  if (typeof window !== 'undefined') {
+    fetch('/assets/audit-run/manifest.json', { cache: 'force-cache' })
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((manifest) => {
+        if (!manifest || typeof manifest !== 'object') return;
+        Object.entries(manifest).forEach(([key, file]) => {
+          if (!file || typeof file !== 'string') return;
+          const img = new window.Image();
+          img.onload = () => {
+            sprites[key] = img;
+          };
+          img.src = file.startsWith('/') ? file : `/assets/audit-run/${file}`;
+        });
+      })
+      .catch(() => {});
+  }
+
   const farSkyline = createSkyline(16, 56, 110, 80, 155, 8, 22);
   const nearSkyline = createSkyline(14, 70, 130, 48, 105, 16, 40);
   const stars = createStars(42);
@@ -627,6 +646,12 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
     ctx.fill();
 
     if (p.ducking && p.grounded) {
+      if (sprites.playerDuck) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(sprites.playerDuck, x, y, p.w, p.h);
+        ctx.restore();
+        return;
+      }
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(x + 4, y + 8, 30, 16);
       ctx.fillStyle = '#10b981';
@@ -641,6 +666,13 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
       ctx.fillRect(x, y + 20, 14, 8);
       ctx.fillStyle = '#fbbf24';
       ctx.fillRect(x + 2, y + 26, 10, 3);
+      ctx.restore();
+      return;
+    }
+
+    if (sprites.playerRun) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sprites.playerRun, x, y, p.w, p.h);
       ctx.restore();
       return;
     }
@@ -691,6 +723,12 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
     const y = Math.round(obs.y);
 
     ctx.save();
+    if (sprites[obs.kind]) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sprites[obs.kind], x, y, obs.w, obs.h);
+      ctx.restore();
+      return;
+    }
     if (obs.kind === 'bribe') {
       ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
       ctx.fillRect(x - 3, y - 3, obs.w + 6, obs.h + 6);
@@ -767,6 +805,12 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
     const y = Math.round(item.y);
 
     ctx.save();
+    if (sprites[item.kind]) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sprites[item.kind], x, y, item.w, item.h);
+      ctx.restore();
+      return;
+    }
     if (item.kind === 'truth') {
       ctx.fillStyle = 'rgba(16, 185, 129, 0.26)';
       ctx.fillRect(x - 4, y - 4, item.w + 8, item.h + 8);

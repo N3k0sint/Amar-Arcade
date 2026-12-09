@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@libsql/client": "latest",
+    "canvas-confetti": "^1.9.4",
+    "framer-motion": "^15.0.2",
     "lucide-react": "latest",
     "next": "^15.3.0",
     "react": "^19.0.0",
