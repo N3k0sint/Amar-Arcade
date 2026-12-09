@@ -292,87 +292,117 @@ export default function WhistleblowerPage() {
             : 'relative overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy-deep shadow-brutal-lg dark:border-amar-gold'
         }
       >
-        {/* Redesigned Top HUD: Left (AMAR + Floor) | Center (45s Timer + Stealth State) | Right (Hearts + Score + Fullscreen) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-4 border-amar-navy bg-amar-navy px-2.5 py-2 text-white dark:border-amar-gold/50 sm:px-4">
-          {/* Top Left: AMAR Identity + Floor */}
-          <div className="flex min-w-0 items-center gap-2">
-            <img
-              src="/amar-icon.png"
-              alt="AMAR"
-              className="pixel-art h-7 w-7 shrink-0 rounded border border-amar-gold/60 bg-amar-navy-deep p-0.5 object-contain"
-            />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="rounded bg-amar-gold px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-amar-navy">
-                  FL 0{hud.levelNumber}/0{hud.totalLevels}
-                </span>
-                {hud.hasKeycard && (
-                  <span className="inline-flex items-center gap-0.5 rounded border border-amar-gold bg-amar-gold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amar-gold">
-                    <KeyRound className="h-3 w-3" />
-                    KEY
+        {/* Structured Responsive Top HUD: 2 balanced rows on mobile, 1 crisp row on sm+ desktop */}
+        <div className="flex flex-col gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2.5 text-white dark:border-amar-gold/50 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4">
+          {/* Mobile Row 1 / Desktop Left: AMAR Identity + Floor + Fullscreen (mobile top-right) */}
+          <div className="flex items-center justify-between gap-2 sm:min-w-0 sm:justify-start">
+            <div className="flex min-w-0 items-center gap-2">
+              <img
+                src="/amar-icon.png"
+                alt="AMAR"
+                className="pixel-art h-8 w-8 shrink-0 rounded border border-amar-gold/60 bg-amar-navy-deep p-0.5 object-contain"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="rounded bg-amar-gold px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-amar-navy">
+                    FL 0{hud.levelNumber}/0{hud.totalLevels}
                   </span>
-                )}
+                  {hud.hasKeycard && (
+                    <span className="inline-flex items-center gap-0.5 rounded border border-amar-gold bg-amar-gold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amar-gold">
+                      <KeyRound className="h-3 w-3" />
+                      KEY
+                    </span>
+                  )}
+                </div>
+                <p className="truncate font-heading text-xs font-bold text-white sm:text-sm">
+                  {hud.levelName}
+                </p>
               </div>
-              <p className="truncate font-heading text-xs font-bold text-white sm:text-sm">
-                {hud.levelName}
-              </p>
             </div>
-          </div>
 
-          {/* Center: 45s Countdown + Stealth Status Pill */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <span
-              className={`inline-flex items-center gap-1 rounded border-2 px-2 py-0.5 font-mono text-xs font-extrabold ${
-                hud.timeLeft <= 10
-                  ? 'animate-pulse border-amar-red-bright bg-amar-red text-white'
-                  : 'border-amar-graphite bg-amar-navy-deep text-white'
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5 text-amar-gold" />
-              {hud.timeLeft}s
-            </span>
-            <span
-              className={`rounded border-2 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider ${stealthBadgeClass}`}
-            >
-              {hud.stealthState}
-            </span>
-          </div>
-
-          {/* Top Right: Hearts + Score + Fullscreen Button */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <div className="flex items-center gap-0.5 sm:gap-1" aria-label={`Integrity hearts: ${hud.hearts}`}>
-              {Array.from({ length: MAX_HEARTS }).map((_, i) => (
-                <Heart
-                  key={i}
-                  className={`h-4 w-4 sm:h-5 sm:w-5 ${
-                    i < hud.hearts
-                      ? 'fill-amar-red-bright text-amar-red-bright'
-                      : 'fill-amar-navy-deep text-amar-graphite'
-                  }`}
-                />
-              ))}
-            </div>
-            <div className="text-right font-mono">
-              <span className="text-xs font-bold text-amar-gold sm:text-base">
-                {hud.score.toLocaleString()}
-              </span>
-              <span className="ml-0.5 hidden text-[10px] text-amar-silver/70 sm:inline">PTS</span>
-            </div>
+            {/* Mobile-only Fullscreen button cleanly pinned to top-right of Row 1 */}
             <button
               type="button"
               onClick={handleToggleFullscreen}
               aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-lg border-2 border-black bg-amar-gold px-2.5 py-1 font-heading text-[11px] font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:min-h-[42px] sm:px-3 sm:text-xs"
+              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:hidden"
             >
               {isFullscreen ? (
                 <>
-                  <Minimize2 className="h-3.5 w-3.5" />
+                  <Minimize2 className="h-4 w-4" />
                   <span>Exit</span>
                 </>
               ) : (
                 <>
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Fullscreen</span>
+                  <Maximize2 className="h-4 w-4" />
+                  <span>Full</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Mobile Row 2 / Desktop Center+Right: Hearts & Score (left) + Timer & Status (right) + Desktop Fullscreen */}
+          <div className="flex items-center justify-between gap-2 border-t border-amar-graphite/60 pt-2 sm:flex-1 sm:justify-end sm:gap-4 sm:border-t-0 sm:pt-0">
+            {/* Hearts + Score */}
+            <div className="flex items-center gap-2.5 sm:order-2">
+              <div
+                className="flex items-center gap-1"
+                aria-label={`Integrity hearts: ${hud.hearts}`}
+              >
+                {Array.from({ length: MAX_HEARTS }).map((_, i) => (
+                  <Heart
+                    key={i}
+                    className={`h-4 w-4 sm:h-5 sm:w-5 ${
+                      i < hud.hearts
+                        ? 'fill-amar-red-bright text-amar-red-bright'
+                        : 'fill-amar-navy-deep text-amar-graphite'
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 font-mono">
+                <span className="text-xs font-bold text-amar-gold sm:text-sm">
+                  {hud.score.toLocaleString()}
+                </span>
+                <span className="ml-1 text-[10px] text-amar-silver/70">PTS</span>
+              </div>
+            </div>
+
+            {/* Timer + Stealth Status Pill */}
+            <div className="flex items-center gap-1.5 sm:order-1 sm:mx-auto">
+              <span
+                className={`inline-flex items-center gap-1 rounded border-2 px-2.5 py-0.5 font-mono text-xs font-extrabold ${
+                  hud.timeLeft <= 10
+                    ? 'animate-pulse border-amar-red-bright bg-amar-red text-white'
+                    : 'border-amar-graphite bg-amar-navy-deep text-white'
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5 text-amar-gold" />
+                {hud.timeLeft}s
+              </span>
+              <span
+                className={`rounded border-2 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider ${stealthBadgeClass}`}
+              >
+                {hud.stealthState}
+              </span>
+            </div>
+
+            {/* Desktop-only Fullscreen button pinned to far right */}
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              className="hidden min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:order-3 sm:inline-flex"
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="h-4 w-4" />
+                  <span>Exit</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="h-4 w-4" />
+                  <span>Fullscreen</span>
                 </>
               )}
             </button>
@@ -400,10 +430,10 @@ export default function WhistleblowerPage() {
             aria-label="Whistleblower top-down stealth canvas. Tap a floor tile to move or tap a printer to distract guards."
           />
 
-          {/* Start Mission Briefing Overlay */}
+          {/* Start Mission Briefing Overlay — Fixed full-viewport modal so mobile NEVER clips */}
           {hud.status === 'idle' && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-amar-navy-deep/85 p-3 text-center sm:p-4">
-              <div className="arcade-scanlines my-auto w-full max-w-md rounded-xl border-4 border-amar-navy bg-white p-4 text-amar-navy shadow-brutal-lg dark:border-amar-gold dark:bg-amar-navy dark:text-white sm:p-6">
+            <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/80 p-3 text-center sm:p-4">
+              <div className="arcade-scanlines my-auto max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-xl border-4 border-amar-navy bg-white p-4 text-amar-navy shadow-brutal-lg dark:border-amar-gold dark:bg-amar-navy dark:text-white sm:p-6">
                 <div className="mx-auto mb-2.5 h-14 w-14 overflow-hidden rounded-xl border-2 border-amar-green bg-amar-navy-deep shadow-brutal-sm">
                   <img
                     src="/assets/characters/whistleblower-agent.png"
@@ -436,10 +466,10 @@ export default function WhistleblowerPage() {
             </div>
           )}
 
-          {/* Floor Cleared Intermission Overlay */}
+          {/* Floor Cleared Intermission Overlay — Fixed full-viewport modal so mobile NEVER clips */}
           {hud.status === 'level_clear' && hud.levelClearSummary && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-amar-navy-deep/85 p-3 text-center">
-              <div className="arcade-scanlines my-auto w-full max-w-sm rounded-xl border-4 border-amar-gold bg-amar-navy p-4 text-white shadow-brutal-lg sm:p-5">
+            <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/80 p-3 text-center sm:p-4">
+              <div className="arcade-scanlines my-auto max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-xl border-4 border-amar-gold bg-amar-navy p-4 text-white shadow-brutal-lg sm:p-5">
                 <span className="inline-flex items-center gap-1 rounded border border-black bg-amar-green px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
                   <Sparkles className="h-3 w-3" />
                   FILE DELIVERED!

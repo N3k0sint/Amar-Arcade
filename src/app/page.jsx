@@ -99,7 +99,7 @@ const CARTRIDGES = [
       'Guide Agent Maya across 3 secured floors—evade wall-blocked CCTV & patrols, jam printers, and deliver the Secret Audit File to the MACC Drop-Box.',
     cta: 'BEGIN STEALTH OPS',
     icon: EyeOff,
-    coverImage: '/assets/environments/stealth-office.png',
+    coverImage: '/assets/environments/whistleblower-executive.jpg',
     portrait: '/assets/characters/whistleblower-agent.png',
     portraitAlt: 'Agent Maya (Whistleblower)',
     accentBorder: 'border-amar-green',
