@@ -255,3 +255,81 @@ export function playWin() {
     });
   });
 }
+
+export function playLaser() {
+  tryPlayCustomSfx('laser', () => {
+    // Punchy retro Doom/arcade scanner blast
+    playTone({
+      frequency: 760,
+      endFrequency: 140,
+      duration: 0.11,
+      type: 'sawtooth',
+      volume: 0.09,
+      delay: 0,
+    });
+    playTone({
+      frequency: 190,
+      endFrequency: 55,
+      duration: 0.09,
+      type: 'square',
+      volume: 0.07,
+      delay: 0.01,
+    });
+  });
+}
+
+export function playReload() {
+  tryPlayCustomSfx('reload', () => {
+    // Crisp mechanical 2-click magazine snap
+    playTone({
+      frequency: 420,
+      endFrequency: 280,
+      duration: 0.05,
+      type: 'square',
+      volume: 0.06,
+      delay: 0,
+    });
+    playTone({
+      frequency: 620,
+      endFrequency: 880,
+      duration: 0.06,
+      type: 'triangle',
+      volume: 0.07,
+      delay: 0.18,
+    });
+  });
+}
+
+export function playHitmarker() {
+  tryPlayCustomSfx('hitmarker', () => {
+    playTone({
+      frequency: 1320,
+      endFrequency: 1760,
+      duration: 0.045,
+      type: 'square',
+      volume: 0.06,
+      delay: 0,
+    });
+  });
+}
+
+export function playDamage() {
+  tryPlayCustomSfx('damage', () => {
+    playTone({
+      frequency: 140,
+      endFrequency: 48,
+      duration: 0.22,
+      type: 'sawtooth',
+      volume: 0.12,
+      delay: 0,
+    });
+    playTone({
+      frequency: 95,
+      endFrequency: 38,
+      duration: 0.18,
+      type: 'square',
+      volume: 0.08,
+      delay: 0.04,
+    });
+  });
+}

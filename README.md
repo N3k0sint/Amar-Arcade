@@ -1,51 +1,88 @@
 # AMAR Integrity Arcade
 
-A retro-arcade web game hub built for a university anti-corruption & integrity club (**AMAR**). Players register an agent codename, play three bite-sized integrity games, and compete on a live campus leaderboard powered by Next.js and LibSQL / Turso.
+An illustrated 16-bit retro-arcade web game hub built for a Malaysian university anti-corruption & integrity club (**AMAR**). Players register an agent codename on the first-page HQ Login Terminal, take on three distinct integrity game cartridges, and compete on a live campus leaderboard powered by **Next.js 15** and **Turso / libSQL**.
+
+**Developer:** Jamal Gabriel  
+**License:** [MIT License](./LICENSE)
+
+---
+
+## Features & Visual Identity
+
+- **Institutional Neo-Brutalist Retro Arcade UI**: Deep Navy (`#101B31`), Institutional Gold (`#D6AA42`), Integrity Green (`#287B67`), and Alert Red (`#A9363B`) design system with Light & Dark themes and automatic theme-aware GBA pixel-art AMAR shield logos.
+- **First-Page Agent Codename Gate**: Responsive onboarding terminal before entering the Arcade HQ, synced seamlessly to `localStorage` and the live leaderboard.
+- **Original 16-Bit Pixel-Art Universe**: Custom transparent character sprites (`Agent AMAR`, `Integrity Mentor`, `Phantom Contractor`, `Syndicate Godfather Boss`, `Bribe Drone`, `Whistleblower / Intern`) and illustrated Malaysian environments (`AMAR HQ`, `KL Campus Skyline`, `Audit Vault Corridor`, `Investigation Room`).
+- **Mobile-First & Portrait Fullscreen Ready**: Strict 1:1 square-pixel canvas scaling across desktop, mobile portrait, and mobile landscape fullscreen with zero horizontal overflow and ≥44px touch targets.
+- **Audio & Game Juice**: Web Audio API retro synth (`src/lib/sound.js`) with optional drop-in `.mp3`/`.wav` sound pack support via `public/assets/sfx/manifest.json`, Framer Motion card physics, and `canvas-confetti` personal-best celebrations.
+
+---
 
 ## Games Included
 
-1. **Audit Run** (`/play/audit-run`) — *Retro 2D Endless Runner*
-   - Sprint across a scrolling campus skyline as an AMAR Auditor.
-   - Jump over **Bribe Envelopes** and **Fake Tenders**, duck under mid-air **Shady Deals**, and collect **Truth Files** & **Integrity Stars** (+50 pts).
-   - Delta-time HTML5 Canvas loop, progressive speed tiers every 10 seconds, desktop keyboard controls (`Space` / `↑` / `↓`), and mobile touch + Fullscreen mode.
-2. **Approve or Reject?** (`/play/approve-reject`) — *60-Second Procurement Audit*
-   - Step into the role of a Student Council Treasurer / Procurement Officer.
-   - Inspect shuffled campus claims, invoices, and attached sticky notes to **APPROVE** (`←`) legitimate budgets or **REPORT** (`→`) inflated bills, fake dates, and `"duit kopi"` kickbacks.
-   - +100 pts per correct stamp (+25 stacked streak bonus); wrong calls reset your streak and deduct 5 seconds.
-3. **Integrity Swipe** (`/play/integrity-swipe`) — *Campus & Career Dilemma Swiper*
-   - Reigns-style card swiper with 22 relatable Malaysian university & early-career ethical dilemmas.
-   - Balance **Integrity**, **Budget**, **Reputation**, and **Popularity** (starting at 50/100) using touch/mouse drag, choice buttons, or `←` / `→` keys.
+1. **Audit Run** (`/play/audit-run`) — *KL Campus 2D Endless Runner*
+   - Sprint across a scrolling Kuala Lumpur campus skyline as **Agent AMAR** with a 2-frame running cycle and a true 1:1 horizontal baseball slide.
+   - Leap over **Bribe Packets** and **Rigged Tender Lockboxes**, slide under hovering **Bribe Drones**, and collect **Verified Audit Dossiers** & **Integrity Stars** (+50 pts).
+   - Delta-time HTML5 Canvas loop, progressive speed tiers every 10 seconds, keyboard controls (`Space` / `↑` / `↓`), mobile touch controls, and Fullscreen mode.
+
+2. **Audit Doom** (`/play/approve-reject`) — *60-Second 4-Wave First-Person Corridor Shooter*
+   - Defend **Sector 09 Audit Vault** with a first-person **AMAR Tactical Pistol** that smoothly slides and rotates to follow your mouse cursor or tap, firing emerald laser tracers from the barrel tip.
+   - Bust marching **Phantom Contractors** (+150 pts), swooping **Bribe Drones** (+100 pts), and the late-wave 2-hit **Syndicate Godfather Boss** (+300 pts, Wave 3+) while holding fire on walking **Whistleblowers & Interns** (-150 pts).
+   - Classic Doom-style bottom HUD with reactive Agent AMAR portrait, 6-shot ammo clip (`R` / right-click / Reload button), and 3 Integrity Hearts.
+
+3. **Integrity Swipe** (`/play/integrity-swipe`) — *Campus & Career Ethics Card Swiper*
+   - Styled as tactile **Manila Case File Dossiers** (`AMAR-CF-XX`) on the Investigation Room desk with guidance from the **Integrity Mentor**.
+   - Navigate **22 relatable Malaysian university & early-career ethical dilemmas** while balancing **Integrity**, **Budget**, **Reputation**, and **Popularity** (starting at 50/100) via touch/mouse drag-and-tilt, choice buttons, or `←` / `→` keys.
    - +50 pts per day survived (+25 bonus while Integrity > 70). Game Over triggers if any bar hits 0.
+
+---
 
 ## Tech Stack
 
 - **Framework:** Next.js 15 (App Router) + React 19
-- **Styling:** Tailwind CSS + `lucide-react` icons
+- **Styling & Motion:** Tailwind CSS v3, Framer Motion, `lucide-react`, `canvas-confetti`
+- **Typography:** `Space Grotesk`, `Inter`, `IBM Plex Mono`, `Press Start 2P` via `next/font/google`
 - **Database:** `@libsql/client` (local SQLite `file:local.db` in dev, Turso in production)
-- **Audio:** Lightweight Web Audio API retro synth (`src/lib/sound.js`) with mute toggle
+- **Audio:** Web Audio API retro synth + custom `.mp3`/`.wav` loader (`src/lib/sound.js`)
+
+---
 
 ## Project Structure
 
 ```text
+public/
+├── amar-icon.png                     # GBA AMAR crest (Dark theme / default)
+├── amar-icon-light.png               # High-contrast GBA AMAR crest (Light theme)
+├── icon-192.png / icon-512.png       # PWA app icons
+├── manifest.webmanifest              # Web App Manifest
+└── assets/
+    ├── characters/                   # Portrait artwork (Agent AMAR, Mentor, Corruptor, Guardian)
+    ├── environments/                 # Illustrated backdrops (HQ, KL Skyline, Corridor, Room)
+    └── sprites/                      # Transparent PNG gameplay & walking/sliding sprites
+
 src/
 ├── app/
+│   ├── about/page.jsx                # About, mission, cast, credits & MIT License page
 │   ├── api/leaderboard/route.js      # GET top 20 rankings & POST high-score upsert
 │   ├── play/
-│   │   ├── audit-run/                # Game 1: Canvas runner + gameEngine.js
-│   │   ├── approve-reject/           # Game 2: Document audit + documentsData.js
-│   │   └── integrity-swipe/          # Game 3: Dilemma swiper + scenariosData.js
+│   │   ├── audit-run/                # Game 1: Endless runner + gameEngine.js
+│   │   ├── approve-reject/           # Game 2: Audit Doom FPS + doomEngine.js
+│   │   └── integrity-swipe/          # Game 3: Manila Dossier swiper + scenariosData.js
 │   ├── globals.css
-│   ├── layout.jsx
-│   └── page.jsx                      # AMAR HQ Hub
+│   ├── layout.jsx                    # Root layout with Navbar, Footer, fonts & theme init
+│   └── page.jsx                      # Codename Gate + AMAR HQ Hub
 ├── components/
+│   ├── Footer.jsx                    # Institutional footer with About & MIT License links
 │   ├── LeaderboardModal.jsx          # 4-tab live leaderboard (Overall + 3 games)
-│   ├── Navbar.jsx                    # Brand, editable codename, leaderboard & mute
-│   └── ResultCard.jsx                # End-game modal with auto leaderboard POST
+│   ├── Navbar.jsx                    # Brand crest, codename editor, leaderboard, theme & mute
+│   └── ResultCard.jsx                # End-game modal with confetti & auto leaderboard POST
 └── lib/
     ├── db.js                         # LibSQL client & auto table creation
     ├── player.js                     # localStorage codename sync helper
-    └── sound.js                      # Retro Web Audio API sound effects
+    ├── sound.js                      # Retro Web Audio API synth + SFX loader
+    └── theme.js                      # Light / Dark theme state helper
 ```
+
+---
 
 ## Local Setup
 
@@ -66,7 +103,7 @@ src/
    ```bash
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
+   Open [http://localhost:3000](http://localhost:3000) (or the port printed in your terminal).
 
 4. **Production build check**
    ```bash
@@ -74,16 +111,27 @@ src/
    npm start
    ```
 
+---
+
 ## Deploying to Vercel + Turso
 
-1. Push this repository to GitHub (`.gitignore` already excludes `.env*.local` and `local.db`).
+1. Push this repository to GitHub (`.gitignore` already excludes `.env*` and `local.db*`).
 2. Import the repository in [Vercel](https://vercel.com).
 3. In **Project Settings → Environment Variables**, add:
    - `TURSO_DATABASE_URL`
    - `TURSO_AUTH_TOKEN`
 4. Deploy — the `scores` table is auto-created on the first `/api/leaderboard` request.
 
+---
+
 ## API Endpoints
 
-- `GET /api/leaderboard` — Returns top 20 players for `overall`, `audit_run`, `approve_reject`, and `integrity_swipe`.
-- `POST /api/leaderboard` — Accepts `{ nickname, game, score }`, sanitizes `nickname` (max 16 chars), and updates the player's score only if it beats their previous best (`MAX(existing, new)`).
+- `GET /api/leaderboard` — Returns top 20 players for `overall`, `audit_run`, `approve_reject` (Audit Doom), and `integrity_swipe`.
+- `POST /api/leaderboard` — Accepts `{ nickname, game, score }`, validates bounds (`0..50000`), sanitizes `nickname` (max 16 chars), and updates the player's score only if it beats their previous best (`MAX(existing, new)`).
+
+---
+
+## License & Credits
+
+Developed by **Jamal Gabriel** as an educational anti-corruption & integrity club project.  
+Licensed under the **[MIT License](./LICENSE)**.

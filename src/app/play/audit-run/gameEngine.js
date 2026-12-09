@@ -62,9 +62,30 @@ function createStars(count) {
 export function createAuditRunEngine(canvas, callbacks = {}) {
   const ctx = canvas.getContext('2d');
 
-  // Optional PNG sprite overrides from /public/assets/audit-run/manifest.json
+  // Built-in custom pixel-art transparent sprites + optional manifest overrides
   const sprites = {};
+  let klSkylineImg = null;
   if (typeof window !== 'undefined') {
+    const bgImg = new window.Image();
+    bgImg.onload = () => {
+      klSkylineImg = bgImg;
+    };
+    bgImg.src = '/assets/environments/kl-campus-skyline.jpg';
+
+    const defaultSprites = {
+      playerRun: '/assets/sprites/agent-amar-run.png',
+      playerRun2: '/assets/sprites/agent-amar-run-2.png?v=3',
+      playerSlide: '/assets/sprites/agent-amar-slide.png?v=4',
+      shady: '/assets/sprites/bribe-drone.png',
+    };
+    Object.entries(defaultSprites).forEach(([key, src]) => {
+      const img = new window.Image();
+      img.onload = () => {
+        if (!sprites[key]) sprites[key] = img;
+      };
+      img.src = src;
+    });
+
     fetch('/assets/audit-run/manifest.json', { cache: 'force-cache' })
       .then((res) => (res.ok ? res.json() : {}))
       .then((manifest) => {
@@ -89,6 +110,8 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
   let lastTimestamp = 0;
   let destroyed = false;
   let viewWidth = 900;
+  let viewHeight = CANVAS_HEIGHT;
+  let worldOffsetY = 0;
 
   function getPlayerX() {
     return Math.round(Math.max(48, Math.min(110, viewWidth * 0.14)));
@@ -162,9 +185,16 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
     const displayH = Math.max(1, canvas.clientHeight || CANVAS_HEIGHT);
     const aspect = displayW / displayH;
 
-    viewWidth = Math.round(
-      Math.max(MIN_VIEW_WIDTH, Math.min(MAX_VIEW_WIDTH, CANVAS_HEIGHT * aspect))
-    );
+    // Enforce strict 1:1 square pixels so portrait fullscreen NEVER stretches the runner vertically!
+    if (CANVAS_HEIGHT * aspect < MIN_VIEW_WIDTH) {
+      viewWidth = MIN_VIEW_WIDTH;
+      viewHeight = Math.round(MIN_VIEW_WIDTH / aspect);
+      worldOffsetY = viewHeight - CANVAS_HEIGHT;
+    } else {
+      viewHeight = CANVAS_HEIGHT;
+      viewWidth = Math.round(Math.min(MAX_VIEW_WIDTH, CANVAS_HEIGHT * aspect));
+      worldOffsetY = 0;
+    }
     state.player.x = getPlayerX();
 
     const targetW = Math.round(displayW * dpr);
@@ -175,7 +205,7 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
     }
 
     const scaleX = targetW / viewWidth;
-    const scaleY = targetH / CANVAS_HEIGHT;
+    const scaleY = targetH / viewHeight;
     ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
   }
 
@@ -442,8 +472,28 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
     state.score = distanceScore + state.bonusScore;
 
     const p = state.player;
+    const prevStrideStep = Math.floor(p.runPhase / 2.2);
     p.runPhase += dt * (10 + (state.speed - BASE_SPEED) * 0.015);
+    const currStrideStep = Math.floor(p.runPhase / 2.2);
     if (p.jumpBuffer > 0) p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
+
+    if (p.grounded) {
+      if (p.ducking) {
+        // Continuous sparks & dust during tactical crouch-slide
+        if (Math.random() < dt * 26) {
+          spawnParticles(
+            p.x + 12,
+            GROUND_Y - 2,
+            Math.random() > 0.45 ? '#D6AA42' : '#34d399',
+            1,
+            55
+          );
+        }
+      } else if (currStrideStep !== prevStrideStep) {
+        // Subtle footstep dust puff on each stride
+        spawnParticles(p.x + 10, GROUND_Y - 2, 'rgba(148, 163, 184, 0.7)', 2, 42);
+      }
+    }
 
     if (!p.grounded) {
       const grav = p.ducking ? FAST_FALL_GRAVITY : GRAVITY;
@@ -586,22 +636,43 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
   }
 
   function drawBackground(timeSec) {
-    const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    // Extend sky upward cleanly into portrait fullscreen extra height
+    const skyTop = -worldOffsetY;
+    const sky = ctx.createLinearGradient(0, skyTop, 0, GROUND_Y);
     sky.addColorStop(0, '#020617');
     sky.addColorStop(0.65, '#0b132b');
     sky.addColorStop(1, '#111c3a');
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, viewWidth, CANVAS_HEIGHT);
+    ctx.fillRect(0, skyTop, viewWidth, GROUND_Y - skyTop);
 
     for (const s of stars) {
       if (s.x > viewWidth) continue;
       const twinkle = 0.45 + 0.55 * Math.sin(timeSec * 2.5 + s.phase);
       ctx.fillStyle = `rgba(226, 232, 240, ${twinkle * 0.55})`;
       ctx.fillRect(s.x, s.y, s.size, s.size);
+      if (worldOffsetY > 40) {
+        ctx.fillRect((s.x * 1.37) % viewWidth, s.y - worldOffsetY * 0.72, s.size, s.size);
+      }
     }
 
-    drawSkylineLayer(farSkyline, state.farOffset, '#0f172a', 'rgba(251, 191, 36, 0.16)', 0.95);
-    drawSkylineLayer(nearSkyline, state.nearOffset, '#162039', 'rgba(52, 211, 153, 0.22)', 0.95);
+    // Illustrated Kuala Lumpur Campus Skyline parallax layer (when loaded)
+    if (klSkylineImg && klSkylineImg.naturalWidth > 0) {
+      const drawH = GROUND_Y - Math.min(0, skyTop * 0.45);
+      const drawW = Math.round((klSkylineImg.naturalWidth / klSkylineImg.naturalHeight) * drawH);
+      const scrollX = (state.farOffset * 0.55) % drawW;
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      for (let x = -scrollX; x < viewWidth + drawW; x += drawW) {
+        ctx.drawImage(klSkylineImg, Math.floor(x), GROUND_Y - drawH, drawW + 1, drawH);
+      }
+      ctx.restore();
+      // Subtle navy atmospheric scrim so foreground sprites pop cleanly
+      ctx.fillStyle = 'rgba(10, 18, 34, 0.38)';
+      ctx.fillRect(0, skyTop, viewWidth, GROUND_Y - skyTop);
+    } else {
+      drawSkylineLayer(farSkyline, state.farOffset, '#0f172a', 'rgba(214, 170, 66, 0.2)', 0.95);
+      drawSkylineLayer(nearSkyline, state.nearOffset, '#162039', 'rgba(40, 123, 103, 0.26)', 0.95);
+    }
 
     ctx.fillStyle = '#090f20';
     ctx.fillRect(0, GROUND_Y, viewWidth, CANVAS_HEIGHT - GROUND_Y);
@@ -646,33 +717,104 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
     ctx.fill();
 
     if (p.ducking && p.grounded) {
-      if (sprites.playerDuck) {
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(sprites.playerDuck, x, y, p.w, p.h);
+      const slideImg = sprites.playerDuck || sprites.playerSlide || sprites.playerRun;
+      if (slideImg) {
+        // Lock to EXACT 1:1 pixel scale of the running sprite so Agent AMAR NEVER shrinks!
+        const runRefH = sprites.playerRun?.naturalHeight || 256;
+        const unitScale = 66 / Math.max(1, runRefH);
+        const drawH = Math.round(slideImg.naturalHeight * unitScale);
+        const drawW = Math.round(slideImg.naturalWidth * unitScale);
+        const slideJitter = Math.sin(p.runPhase * 2.4) * 1.0;
+
+        // Trailing speed lines behind Agent AMAR's tactical slide
+        ctx.save();
+        ctx.strokeStyle = 'rgba(214, 170, 66, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - 24, GROUND_Y - 22 + slideJitter);
+        ctx.lineTo(x + 2, GROUND_Y - 22 + slideJitter);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(x - 32, GROUND_Y - 12 - slideJitter);
+        ctx.lineTo(x + 6, GROUND_Y - 12 - slideJitter);
+        ctx.moveTo(x - 18, GROUND_Y - 5);
+        ctx.lineTo(x + 10, GROUND_Y - 5);
+        ctx.stroke();
+
+        // Draw wide horizontal slide sprite flush with GROUND_Y at exact 1:1 character scale
+        ctx.drawImage(
+          slideImg,
+          Math.round(x + p.w * 0.5 - drawW * 0.45),
+          Math.round(GROUND_Y - drawH + 2 + slideJitter),
+          drawW,
+          drawH
+        );
+        ctx.restore();
         ctx.restore();
         return;
       }
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(x + 4, y + 8, 30, 16);
+      // Animated crouch-running AMAR Auditor (pumping legs + slight bounce!)
+      const crouchStride = Math.sin(p.runPhase * 1.25) * 7;
+      const crouchBounce = Math.abs(Math.cos(p.runPhase * 1.25)) * 2;
+
+      // Back pumping leg
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x + 8 - crouchStride, y + 18, 10, 10);
       ctx.fillStyle = '#10b981';
-      ctx.fillRect(x + 12, y + 12, 18, 5);
-      ctx.fillStyle = '#fde68a';
-      ctx.fillRect(x + 32, y + 4, 16, 14);
-      ctx.fillStyle = crashed ? '#f43f5e' : '#34d399';
-      ctx.fillRect(x + 41, y + 8, 8, 4);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(x + 30, y + 1, 20, 4);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(x, y + 20, 14, 8);
+      ctx.fillRect(x + 8 - crouchStride, y + 27, 11, 3);
+
+      // Front pumping leg
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x + 20 + crouchStride, y + 18, 10, 10);
       ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(x + 2, y + 26, 10, 3);
+      ctx.fillRect(x + 20 + crouchStride, y + 27, 11, 3);
+
+      // Low hunched blazer torso
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x + 5, y + 6 + crouchBounce, 29, 14);
+      // Emerald integrity tie / sash
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(x + 14, y + 10 + crouchBounce, 16, 4);
+      // Gold AMAR badge
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(x + 8, y + 9 + crouchBounce, 4, 4);
+
+      // Head leaned forward
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(x + 32, y + 3 + crouchBounce, 16, 13);
+      // Visor / eyes
+      ctx.fillStyle = crashed ? '#f43f5e' : '#34d399';
+      ctx.fillRect(x + 41, y + 7 + crouchBounce, 7, 4);
+      // Cap
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x + 30, y + 1 + crouchBounce, 20, 4);
+
       ctx.restore();
       return;
     }
 
     if (sprites.playerRun) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sprites.playerRun, x, y, p.w, p.h);
+      // Alternate between Frame 1 and Frame 2 for a real 2-frame leg-pumping sprint cycle!
+      const useFrame2 =
+        sprites.playerRun2 &&
+        (!p.grounded || Math.floor(p.runPhase / 2.2) % 2 === 1);
+      const activeSprite = useFrame2 ? sprites.playerRun2 : sprites.playerRun;
+      const aspect = activeSprite.naturalWidth / Math.max(1, activeSprite.naturalHeight);
+      const drawH = 66;
+      const drawW = Math.round(drawH * aspect);
+      const bob = p.grounded ? Math.abs(Math.sin(p.runPhase * 1.1)) * 4.5 : 0;
+      const tilt = p.grounded
+        ? 0.05 + Math.sin(p.runPhase * 1.1) * 0.06
+        : p.vy < 0
+          ? -0.14
+          : 0.08;
+      ctx.save();
+      ctx.translate(x + p.w * 0.5, y + p.h - bob);
+      ctx.rotate(crashed ? -0.45 : tilt);
+      ctx.drawImage(activeSprite, -drawW / 2, -drawH + 2, drawW, drawH);
+      ctx.restore();
       ctx.restore();
       return;
     }
@@ -724,57 +866,164 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
 
     ctx.save();
     if (sprites[obs.kind]) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sprites[obs.kind], x, y, obs.w, obs.h);
+      const img = sprites[obs.kind];
+      const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+      const drawW = Math.max(obs.w + 18, Math.round(obs.h * aspect));
+      const drawH = Math.round(drawW / aspect);
+      const hover = obs.kind === 'shady' ? Math.sin(obs.phase * 2.2) * 5 : 0;
+      const bank = obs.kind === 'shady' ? Math.sin(obs.phase * 1.6) * 0.09 : 0;
+      const cx = Math.round(obs.x + obs.w / 2);
+      const cy = Math.round(obs.y + obs.h / 2 + hover);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(bank);
+      // Subtle crimson threat glow beneath drone
+      ctx.fillStyle = 'rgba(169, 54, 59, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, drawH * 0.36, drawW * 0.36, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
       ctx.restore();
       return;
     }
     if (obs.kind === 'bribe') {
-      ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
-      ctx.fillRect(x - 3, y - 3, obs.w + 6, obs.h + 6);
+      // 16-bit Redesigned "Under-the-Table Bribe Packet" with protruding RM cash bills & crimson wax seal
+      const pulse = 0.5 + 0.5 * Math.sin(obs.phase * 2.4);
 
-      ctx.fillStyle = '#b45309';
-      ctx.fillRect(x, y, obs.w, obs.h);
-      ctx.strokeStyle = '#f43f5e';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x + 1, y + 1, obs.w - 2, obs.h - 2);
-
+      // Ground contact shadow
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.6)';
       ctx.beginPath();
-      ctx.moveTo(x + 2, y + 2);
-      ctx.lineTo(x + obs.w / 2, y + 18);
-      ctx.lineTo(x + obs.w - 2, y + 2);
-      ctx.strokeStyle = '#78350f';
+      ctx.ellipse(x + obs.w / 2, GROUND_Y + 2, obs.w * 0.52, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Protruding green Ringgit bills peeking out the top of the envelope
+      ctx.save();
+      ctx.translate(x + obs.w * 0.5, y + 6);
+      ctx.rotate(-0.14);
+      ctx.fillStyle = '#287B67';
+      ctx.fillRect(-16, -12, 22, 14);
+      ctx.strokeStyle = '#050912';
       ctx.lineWidth = 2;
+      ctx.strokeRect(-16, -12, 22, 14);
+      ctx.fillStyle = '#A7F3D0';
+      ctx.fillRect(-12, -9, 14, 3);
+      ctx.rotate(0.28);
+      ctx.fillStyle = '#1E6655';
+      ctx.fillRect(-4, -11, 20, 13);
+      ctx.strokeRect(-4, -11, 20, 13);
+      ctx.fillStyle = '#D6AA42';
+      ctx.fillRect(0, -8, 12, 3);
+      ctx.restore();
+
+      // Kraft envelope body with 16-bit bevel shading
+      ctx.fillStyle = '#B47B38';
+      ctx.fillRect(x, y + 4, obs.w, obs.h - 4);
+      ctx.fillStyle = '#D19952';
+      ctx.fillRect(x + 2, y + 6, obs.w - 4, 6);
+      ctx.fillStyle = '#8C5A23';
+      ctx.fillRect(x + 2, y + obs.h - 6, obs.w - 4, 4);
+
+      // Crisp dark outline + subtle red alert rim
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x, y + 4, obs.w, obs.h - 4);
+
+      // Envelope triangular flap
+      ctx.fillStyle = '#9E682B';
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + 5);
+      ctx.lineTo(x + obs.w / 2, y + 21);
+      ctx.lineTo(x + obs.w - 2, y + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#5C3914';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      ctx.fillStyle = '#f43f5e';
-      ctx.fillRect(x + obs.w / 2 - 7, y + 13, 14, 14);
-      ctx.fillStyle = '#fff1f2';
-      ctx.font = 'bold 11px monospace';
+      // Crimson wax seal with gold rim
+      const sx = x + obs.w / 2;
+      const sy = y + 21;
+      ctx.fillStyle = `rgba(214, 69, 76, ${0.28 + pulse * 0.25})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#A9363B';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#D6AA42';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#FEF3C7';
+      ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('$', x + obs.w / 2, y + 21);
+      ctx.fillText('RM', sx, sy + 0.5);
     } else if (obs.kind === 'tender') {
-      ctx.fillStyle = 'rgba(244, 63, 94, 0.2)';
-      ctx.fillRect(x - 3, y - 3, obs.w + 6, obs.h + 6);
+      // 16-bit Redesigned "Rigged Tender Lockbox" — beveled navy steel crate, hazard tape & protruding papers
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+      ctx.beginPath();
+      ctx.ellipse(x + obs.w / 2, GROUND_Y + 2, obs.w * 0.56, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x, y + 22, obs.w, 30);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x + 4, y, obs.w - 8, 24);
+      // Protruding forged documents sticking out the top lid
+      ctx.fillStyle = '#E8E9EC';
+      ctx.fillRect(x + 8, y - 5, 16, 12);
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 8, y - 5, 16, 12);
+      ctx.fillStyle = '#D6AA42';
+      ctx.fillRect(x + 25, y - 3, 14, 10);
+      ctx.strokeRect(x + 25, y - 3, 14, 10);
 
-      ctx.fillStyle = '#f43f5e';
-      ctx.fillRect(x, y + 22, obs.w, 4);
-      ctx.fillRect(x + 6, y + 8, obs.w - 12, 11);
-      ctx.fillStyle = '#fff1f2';
+      // Main armored crate body (Deep Navy / Graphite steel)
+      ctx.fillStyle = '#1B273D';
+      ctx.fillRect(x, y + 6, obs.w, obs.h - 6);
+      // Top steel lid overhang
+      ctx.fillStyle = '#2B3B59';
+      ctx.fillRect(x - 2, y + 4, obs.w + 4, 10);
+      ctx.fillStyle = '#3E5275';
+      ctx.fillRect(x, y + 5, obs.w, 3);
+
+      // Outer crisp pixel border
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x, y + 6, obs.w, obs.h - 6);
+      ctx.strokeRect(x - 2, y + 4, obs.w + 4, 10);
+
+      // Gold corner rivets
+      ctx.fillStyle = '#D6AA42';
+      ctx.fillRect(x + 4, y + 17, 3, 3);
+      ctx.fillRect(x + obs.w - 7, y + 17, 3, 3);
+      ctx.fillRect(x + 4, y + obs.h - 14, 3, 3);
+      ctx.fillRect(x + obs.w - 7, y + obs.h - 14, 3, 3);
+
+      // Diagonal black & gold hazard caution strip at base
+      const stripY = y + obs.h - 10;
+      ctx.fillStyle = '#D6AA42';
+      ctx.fillRect(x + 2, stripY, obs.w - 4, 7);
+      ctx.fillStyle = '#050912';
+      for (let sx = x + 2; sx < x + obs.w - 4; sx += 10) {
+        ctx.fillRect(sx, stripY, 5, 7);
+      }
+
+      // Tilted crimson "RIGGED / FAKE" official ink stamp
+      ctx.save();
+      ctx.translate(x + obs.w / 2, y + 27);
+      ctx.rotate(-0.1);
+      ctx.fillStyle = '#A9363B';
+      ctx.fillRect(-19, -8, 38, 16);
+      ctx.strokeStyle = '#FDE68A';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-19, -8, 38, 16);
+      ctx.fillStyle = '#FFF1F2';
       ctx.font = 'bold 9px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('FAKE', x + obs.w / 2, y + 14);
-
-      ctx.fillStyle = '#fb7185';
-      ctx.fillRect(x + 12, y + 34, obs.w - 24, 4);
-      ctx.fillRect(x + 18, y + 42, obs.w - 36, 4);
+      ctx.fillText('FAKE', 0, 0.5);
+      ctx.restore();
     } else {
       const wingFlap = Math.sin(obs.phase * 2.2) * 5;
       ctx.fillStyle = 'rgba(244, 63, 94, 0.24)';
@@ -812,43 +1061,76 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
       return;
     }
     if (item.kind === 'truth') {
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.26)';
-      ctx.fillRect(x - 4, y - 4, item.w + 8, item.h + 8);
-
-      ctx.fillStyle = '#10b981';
-      ctx.fillRect(x, y + 4, item.w, item.h - 4);
-      ctx.fillRect(x, y, 12, 5);
-
-      ctx.fillStyle = '#ecfdf5';
-      ctx.fillRect(x + 5, y + 10, item.w - 10, 3);
-      ctx.fillRect(x + 5, y + 16, item.w - 13, 3);
-      ctx.fillRect(x + 5, y + 22, item.w - 16, 3);
-    } else {
+      // 16-bit Redesigned "Verified Audit Dossier" with gold AMAR emblem & cream paper edge
       const cx = x + item.w / 2;
       const cy = y + item.h / 2;
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+      ctx.fillStyle = 'rgba(40, 123, 103, 0.28)';
       ctx.beginPath();
-      ctx.arc(cx, cy, item.w * 0.65, 0, Math.PI * 2);
+      ctx.arc(cx, cy, item.w * 0.72, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#fbbf24';
+      // Folder back & tab
+      ctx.fillStyle = '#1E6655';
+      ctx.fillRect(x, y + 3, item.w, item.h - 3);
+      ctx.fillRect(x, y - 1, 13, 5);
+      // Cream document peeking out
+      ctx.fillStyle = '#F4EFE1';
+      ctx.fillRect(x + 4, y + 2, item.w - 8, 5);
+      // Front beveled cover
+      ctx.fillStyle = '#287B67';
+      ctx.fillRect(x, y + 6, item.w, item.h - 6);
+      ctx.fillStyle = '#34D399';
+      ctx.fillRect(x + 2, y + 7, item.w - 4, 2);
+
+      // Dark pixel outline
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y + 3, item.w, item.h - 3);
+
+      // Gold AMAR seal + lines
+      ctx.fillStyle = '#D6AA42';
+      ctx.fillRect(x + 5, y + 11, 7, 7);
+      ctx.fillStyle = '#E8E9EC';
+      ctx.fillRect(x + 15, y + 12, 9, 2);
+      ctx.fillRect(x + 15, y + 16, 7, 2);
+      ctx.fillRect(x + 5, y + 21, 17, 2);
+    } else {
+      // 16-bit Redesigned "Integrity Gold Star Emblem" with faceted shine
+      const cx = x + item.w / 2;
+      const cy = y + item.h / 2;
+      const spin = Math.sin(item.phase * 1.4) * 0.14;
+      ctx.fillStyle = 'rgba(214, 170, 66, 0.3)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, item.w * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(spin);
+
+      ctx.fillStyle = '#D6AA42';
+      ctx.strokeStyle = '#050912';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       const spikes = 5;
-      const outerR = 13;
-      const innerR = 6;
+      const outerR = 14;
+      const innerR = 6.5;
       for (let i = 0; i < spikes * 2; i++) {
         const r = i % 2 === 0 ? outerR : innerR;
         const angle = (i * Math.PI) / spikes - Math.PI / 2;
-        const px = cx + Math.cos(angle) * r;
-        const py = cy + Math.sin(angle) * r;
+        const px = Math.cos(angle) * r;
+        const py = Math.sin(angle) * r;
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = '#fef3c7';
-      ctx.fillRect(cx - 2, cy - 2, 4, 4);
+      // Inner bright gold highlight
+      ctx.fillStyle = '#FEF3C7';
+      ctx.fillRect(-2.5, -2.5, 5, 5);
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -895,24 +1177,24 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
 
     if (state.status === 'idle') {
       const compact = viewWidth < 600;
-      const boxW = Math.min(compact ? 360 : 420, viewWidth - 32);
+      const boxW = Math.min(compact ? 360 : 430, viewWidth - 32);
       const boxH = compact ? 84 : 90;
       const boxX = viewWidth / 2 - boxW / 2;
       const boxY = 104;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.68)';
+      ctx.fillStyle = 'rgba(16, 27, 49, 0.86)';
       ctx.fillRect(boxX, boxY, boxW, boxH);
-      ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#D6AA42';
+      ctx.lineWidth = 2.5;
       ctx.strokeRect(boxX, boxY, boxW, boxH);
 
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = '#D6AA42';
       ctx.font = compact ? 'bold 14px monospace' : 'bold 18px monospace';
       ctx.textAlign = 'center';
       ctx.fillText(compact ? 'TAP TO START RUN' : 'PRESS SPACE OR TAP', viewWidth / 2, boxY + 34);
 
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#E8E9EC';
       ctx.font = compact ? '12px monospace' : '13px monospace';
       ctx.fillText(
         compact ? 'Jump bribes • Duck shady deals' : 'Jump bribes • Duck shady deals • Grab +50 files',
@@ -924,7 +1206,7 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
 
     if (state.crashFlashTimer > 0) {
       ctx.fillStyle = `rgba(244, 63, 94, ${state.crashFlashTimer * 1.1})`;
-      ctx.fillRect(0, 0, viewWidth, CANVAS_HEIGHT);
+      ctx.fillRect(0, -worldOffsetY, viewWidth, viewHeight);
     }
   }
 
@@ -932,6 +1214,7 @@ export function createAuditRunEngine(canvas, callbacks = {}) {
     resizeCanvas();
 
     ctx.save();
+    ctx.translate(0, worldOffsetY);
     if (state.shakeTimer > 0) {
       const intensity = state.shakeTimer * 28;
       ctx.translate(

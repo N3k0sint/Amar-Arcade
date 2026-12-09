@@ -155,6 +155,14 @@ export default function ResultCard({
 
           <div className="p-5 sm:p-6">
             <div className="text-center">
+              <div className="mx-auto mb-3 h-16 w-16 overflow-hidden rounded-xl border-2 border-amar-gold bg-amar-navy shadow-brutal-sm">
+                <img
+                  src="/assets/characters/integrity-guardian.jpg"
+                  alt="Integrity Guardian Trophy"
+                  className="pixel-art h-full w-full object-cover"
+                />
+              </div>
+
               <p className="font-mono text-xs font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
                 AGENT:{' '}
                 <span className="text-zinc-950 dark:text-white">

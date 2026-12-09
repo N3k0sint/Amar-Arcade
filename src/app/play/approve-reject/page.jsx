@@ -1,238 +1,240 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
-  AlertOctagon,
-  ArrowLeft,
-  ArrowRight,
-  Calendar,
-  CheckCircle2,
   ChevronDown,
-  Clock,
-  FileText,
-  Flame,
+  Crosshair,
+  Heart,
   HelpCircle,
+  Maximize2,
+  Minimize2,
   Play,
+  RotateCw,
   ShieldAlert,
-  Stamp,
-  StickyNote,
-  Store,
-  Trophy,
-  XCircle,
 } from 'lucide-react';
 import ResultCard from '@/components/ResultCard';
 import {
   playClick,
-  playCollect,
+  playDamage,
   playError,
-  playPaper,
-  playStamp,
+  playHitmarker,
+  playLaser,
+  playReload,
   playWin,
 } from '@/lib/sound';
-import { shuffleDocuments } from './documentsData';
+import {
+  createAuditDoomEngine,
+  MAX_AMMO,
+  MAX_HEARTS,
+  RUN_DURATION,
+} from './doomEngine';
 
-const SHIFT_DURATION = 60;
-const BASE_POINTS = 100;
-const STREAK_BONUS = 25;
-const WRONG_PENALTY_SEC = 5;
-
-function getDeskRank(score) {
-  if (score >= 1600) {
+function getDoomRank(score) {
+  if (score >= 2200) {
     return {
-      title: 'Supreme Treasury Sentinel',
-      tagline: 'Lightning stamps—zero bribes slipped past your desk!',
+      title: 'Doomsday Chief Auditor',
+      tagline: 'Rip and audit—until every bribe is busted!',
     };
   }
-  if (score >= 1000) {
+  if (score >= 1300) {
     return {
-      title: 'Chief Procurement Auditor',
-      tagline: 'Sharp eyes and iron integrity under pressure!',
+      title: 'Elite Compliance Marksman',
+      tagline: 'Deadeye accuracy and zero friendly fire!',
     };
   }
-  if (score >= 500) {
+  if (score >= 600) {
     return {
-      title: 'Certified Invoice Hawk',
-      tagline: 'Solid shift! Keep that streak alive for 1,000+!',
+      title: 'Corridor Enforcer',
+      tagline: 'Solid trigger discipline—watch out for 2-hit Shady Bosses!',
     };
   }
   return {
-    title: 'Rookie Stamp Clerk',
-    tagline: 'Watch the amounts, dates, and shady sticky notes!',
+    title: 'Cadet Scanner Op',
+    tagline: 'Remember to reload [R] and hold fire on Whistleblowers!',
   };
 }
 
-export default function ApproveRejectPage() {
-  const [phase, setPhase] = useState('ready');
-  const [deck, setDeck] = useState([]);
-  const [docIndex, setDocIndex] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(SHIFT_DURATION);
-  const [score, setScore] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [bestStreak, setBestStreak] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [processedCount, setProcessedCount] = useState(0);
+function AuditorFacePortrait({ face = 'normal' }) {
+  const ringStyle =
+    face === 'hurt'
+      ? 'border-amar-red-bright bg-amar-red/40'
+      : face === 'shocked'
+        ? 'border-amar-gold bg-amar-gold/30'
+        : face === 'smirk'
+          ? 'border-amar-green-bright bg-amar-green/35'
+          : 'border-amar-gold/80 bg-amar-navy-deep';
 
-  const [stampOverlay, setStampOverlay] = useState(null);
-  const [deskShake, setDeskShake] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [penaltyFlash, setPenaltyFlash] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-  const [showHowToPlay, setShowHowToPlay] = useState(false);
-
-  const advanceTimerRef = useRef(null);
-  const penaltyTimerRef = useRef(null);
-  const shakeTimerRef = useRef(null);
-
-  const currentDoc = deck[docIndex] || null;
-
-  const clearTimers = useCallback(() => {
-    if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-    if (penaltyTimerRef.current) window.clearTimeout(penaltyTimerRef.current);
-    if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
-    advanceTimerRef.current = null;
-    penaltyTimerRef.current = null;
-    shakeTimerRef.current = null;
-  }, []);
-
-  useEffect(() => clearTimers, [clearTimers]);
-
-  const startNewShift = useCallback(() => {
-    clearTimers();
-    playClick();
-    setDeck(shuffleDocuments());
-    setDocIndex(0);
-    setTimeLeft(SHIFT_DURATION);
-    setScore(0);
-    setStreak(0);
-    setBestStreak(0);
-    setCorrectCount(0);
-    setProcessedCount(0);
-    setStampOverlay(null);
-    setDeskShake(false);
-    setIsTransitioning(false);
-    setPenaltyFlash(false);
-    setFeedback(null);
-    setPhase('playing');
-    window.setTimeout(() => playPaper(), 80);
-  }, [clearTimers]);
-
-  useEffect(() => {
-    if (phase !== 'playing') return undefined;
-    const interval = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase === 'playing' && timeLeft <= 0) {
-      clearTimers();
-      if (score >= 500) playWin();
-      else playError();
-      setPhase('finished');
-    }
-  }, [phase, timeLeft, score, clearTimers]);
-
-  const advanceToNextDoc = useCallback(() => {
-    setStampOverlay(null);
-    setIsTransitioning(false);
-    playPaper();
-    setDocIndex((prev) => {
-      if (prev + 1 < deck.length) return prev + 1;
-      setDeck(shuffleDocuments());
-      return 0;
-    });
-  }, [deck.length]);
-
-  const handleDecision = useCallback(
-    (decision) => {
-      if (phase !== 'playing' || !currentDoc || isTransitioning) return;
-
-      const choseApprove = decision === 'approve';
-      const isCorrect = choseApprove ? !currentDoc.isCorrupt : currentDoc.isCorrupt;
-
-      setIsTransitioning(true);
-      setStampOverlay(choseApprove ? 'approved' : 'reported');
-      setDeskShake(true);
-      setProcessedCount((prev) => prev + 1);
-
-      shakeTimerRef.current = window.setTimeout(() => setDeskShake(false), 160);
-
-      if (isCorrect) {
-        playStamp();
-        const nextStreak = streak + 1;
-        const streakBonus = nextStreak > 1 ? (nextStreak - 1) * STREAK_BONUS : 0;
-        const earned = BASE_POINTS + streakBonus;
-
-        if (nextStreak >= 3) {
-          window.setTimeout(() => playCollect(), 90);
-        }
-
-        setScore((prev) => prev + earned);
-        setStreak(nextStreak);
-        setBestStreak((prev) => Math.max(prev, nextStreak));
-        setCorrectCount((prev) => prev + 1);
-        setFeedback({
-          type: 'correct',
-          headline:
-            streakBonus > 0
-              ? `+${earned} PTS (${nextStreak}× STREAK!)`
-              : `+${earned} PTS — GOOD CALL!`,
-          detail: currentDoc.reason,
-        });
-
-        advanceTimerRef.current = window.setTimeout(advanceToNextDoc, 440);
-      } else {
-        playError();
-        setStreak(0);
-        setPenaltyFlash(true);
-        setTimeLeft((prev) => Math.max(0, prev - WRONG_PENALTY_SEC));
-
-        const prefix = choseApprove ? 'MISSED A BRIBE!' : 'REJECTED A LEGIT CLAIM!';
-        setFeedback({
-          type: 'wrong',
-          headline: `${prefix} (-${WRONG_PENALTY_SEC}s)`,
-          detail: currentDoc.reason,
-        });
-
-        penaltyTimerRef.current = window.setTimeout(() => setPenaltyFlash(false), 650);
-        advanceTimerRef.current = window.setTimeout(advanceToNextDoc, 820);
-      }
-    },
-    [phase, currentDoc, isTransitioning, streak, advanceToNextDoc]
-  );
-
-  useEffect(() => {
-    if (phase !== 'playing') return undefined;
-    const onKeyDown = (e) => {
-      if (e.repeat) return;
-      if (e.code === 'ArrowLeft') {
-        e.preventDefault();
-        handleDecision('approve');
-      } else if (e.code === 'ArrowRight') {
-        e.preventDefault();
-        handleDecision('report');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, { passive: false });
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, handleDecision]);
-
-  const accuracy =
-    processedCount > 0 ? Math.round((correctCount / processedCount) * 100) : 0;
-  const rankInfo = getDeskRank(score);
+  const statusTag =
+    face === 'hurt'
+      ? { text: 'HURT', cls: 'bg-amar-red text-white' }
+      : face === 'shocked'
+        ? { text: 'ALLY!', cls: 'bg-amar-gold text-amar-navy' }
+        : face === 'smirk'
+          ? { text: 'HOT!', cls: 'bg-amar-green text-white' }
+          : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 overflow-x-hidden px-3 py-5 sm:px-6 sm:py-6">
+    <div
+      className={`relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 shadow-brutal-sm transition-colors sm:h-16 sm:w-16 ${ringStyle}`}
+      title={`Agent AMAR Status: ${face.toUpperCase()}`}
+    >
+      <img
+        src="/assets/characters/agent-amar.jpg"
+        alt={`Agent AMAR (${face})`}
+        className={`pixel-art h-full w-full object-cover transition-transform ${
+          face === 'hurt' ? 'scale-105 brightness-90 saturate-150' : ''
+        }`}
+      />
+      {face === 'hurt' && (
+        <div className="pointer-events-none absolute inset-0 bg-amar-red/35" />
+      )}
+      {statusTag && (
+        <span
+          className={`absolute bottom-0 inset-x-0 text-center font-mono text-[9px] font-extrabold uppercase leading-tight ${statusTag.cls}`}
+        >
+          {statusTag.text}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export default function AuditDoomPage() {
+  const stageRef = useRef(null);
+  const canvasRef = useRef(null);
+  const engineRef = useRef(null);
+
+  const [hud, setHud] = useState({
+    status: 'idle',
+    score: 0,
+    ammo: MAX_AMMO,
+    hearts: MAX_HEARTS,
+    timeLeft: RUN_DURATION,
+    wave: 1,
+    streak: 0,
+    reloading: false,
+    reloadProgress: 0,
+    face: 'normal',
+  });
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
+  const [gameOverResult, setGameOverResult] = useState(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+
+    const engine = createAuditDoomEngine(canvas, {
+      onHudUpdate: (next) => setHud(next),
+      onShoot: () => playLaser(),
+      onReload: () => playReload(),
+      onHitmarker: () => playHitmarker(),
+      onCivilianHit: () => playError(),
+      onEmpty: () => playError(),
+      onDamage: () => playDamage(),
+      onGameOver: (summary) => {
+        if (summary.reason === 'time' && summary.score >= 600) {
+          playWin();
+        } else {
+          playError();
+        }
+        setGameOverResult(summary);
+      },
+    });
+
+    engineRef.current = engine;
+    return () => {
+      engine.destroy();
+      engineRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = isFullscreen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      if (!document.fullscreenElement && isFullscreen) setIsFullscreen(false);
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, [isFullscreen]);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    playClick();
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      try {
+        await stageRef.current?.requestFullscreen?.();
+      } catch {
+        // CSS fallback
+      }
+    } else {
+      setIsFullscreen(false);
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen?.();
+      } catch {
+        // Ignore
+      }
+    }
+  }, [isFullscreen]);
+
+  const handleStart = useCallback(() => {
+    playClick();
+    setGameOverResult(null);
+    engineRef.current?.start();
+  }, []);
+
+  const handleReload = useCallback(() => {
+    engineRef.current?.reload();
+  }, []);
+
+  // Keyboard: R to reload, Escape to exit CSS fullscreen
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.code === 'Escape' && isFullscreen) {
+        setIsFullscreen(false);
+        return;
+      }
+      if (e.code === 'KeyR' && !e.repeat) {
+        e.preventDefault();
+        engineRef.current?.reload();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFullscreen]);
+
+  const handleCanvasPointerMove = (e) => {
+    if (e.pointerType === 'touch') return;
+    engineRef.current?.setAimFromClient(e.clientX, e.clientY, true);
+  };
+
+  const handleCanvasPointerLeave = () => {
+    engineRef.current?.hideCrosshair();
+  };
+
+  const handleCanvasPointerDown = (e) => {
+    if (hud.status !== 'running' || gameOverResult) return;
+    if (e.button === 2) {
+      e.preventDefault();
+      engineRef.current?.reload();
+      return;
+    }
+    e.preventDefault();
+    engineRef.current?.shootAtClient(e.clientX, e.clientY);
+  };
+
+  const rankInfo = gameOverResult ? getDoomRank(gameOverResult.score) : null;
+
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
       {/* Collapsible How to Play */}
-      <section className="overflow-hidden rounded-xl border-2 border-black bg-[#fdfbf4] shadow-brutal-sm dark:border-amber-400/70 dark:bg-[#111827]">
+      <section className="overflow-hidden rounded-xl border-2 border-amar-navy bg-white shadow-brutal-sm dark:border-amar-gold/70 dark:bg-amar-navy">
         <button
           type="button"
           onClick={() => {
@@ -240,11 +242,11 @@ export default function ApproveRejectPage() {
             setShowHowToPlay((prev) => !prev);
           }}
           aria-expanded={showHowToPlay}
-          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left font-arcade text-xs font-bold uppercase text-zinc-950 transition hover:bg-amber-200 dark:text-amber-400 dark:hover:bg-zinc-800"
+          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left font-heading text-xs font-bold uppercase tracking-wider text-amar-navy transition hover:bg-amar-silver/60 dark:text-amar-gold dark:hover:bg-amar-graphite sm:text-sm"
         >
           <span className="inline-flex items-center gap-2">
             <HelpCircle className="h-4 w-4 shrink-0" />
-            HOW TO PLAY — APPROVE OR REJECT?
+            How to Play — Audit Doom
           </span>
           <ChevronDown
             className={`h-4 w-4 shrink-0 transition-transform ${
@@ -253,325 +255,242 @@ export default function ApproveRejectPage() {
           />
         </button>
         {showHowToPlay && (
-          <ul className="space-y-1.5 border-t-2 border-black bg-amber-50 px-4 py-3 font-mono text-xs leading-relaxed text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
+          <ul className="space-y-1.5 border-t-2 border-amar-navy/20 bg-amar-silver/40 px-4 py-3 text-xs leading-relaxed text-amar-navy dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver sm:text-sm">
             <li>
-              • <strong>INSPECT:</strong> Check the Amount (RM), Vendor, Date, and any tilted
-              yellow Sticky Note.
+              • <strong>Aim &amp; Fire:</strong> Click or tap directly on <strong>Bribe Drones</strong> (+100),{' '}
+              <strong>Phantom Contractors</strong> (+150), and <strong>2-Hit Shady Bosses</strong> (+300).
             </li>
             <li>
-              • <strong>STAMP:</strong> Tap <strong>APPROVE</strong> (←) for clean claims or{' '}
-              <strong>REPORT</strong> (→) for scams/kickbacks.
+              • <strong>Hold Fire:</strong> Do NOT shoot green-badged <strong>Whistleblowers</strong> or{' '}
+              <strong>Interns</strong> (-150 pts &amp; resets streak)!
             </li>
             <li>
-              • <strong>SCORING:</strong> +100 pts (+25× streak bonus). Wrong stamps cost{' '}
-              <strong>-5 seconds</strong>!
+              • <strong>Reload:</strong> Press <code className="font-mono">R</code>, Right-Click, or tap the{' '}
+              <strong>RELOAD</strong> button when your 6-shot clip runs dry. Survive 60s across 4 waves!
             </li>
           </ul>
         )}
       </section>
 
-      {/* Start Briefing Screen */}
-      {phase === 'ready' && (
-        <section className="desk-mat my-auto rounded-xl border-4 border-black p-5 shadow-brutal-lg sm:p-8">
-          <div className="paper-grain mx-auto max-w-xl rounded-lg border-4 border-black p-6 text-center text-zinc-950 shadow-brutal">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg border-2 border-black bg-amber-400 text-zinc-950 shadow-brutal-sm">
-              <Stamp className="h-7 w-7" />
-            </div>
-
-            <span className="mt-4 inline-block rounded border-2 border-black bg-rose-500 px-3 py-1 font-arcade text-[10px] font-bold uppercase text-white">
-              DESK OPS • 60s AUDIT SHIFT
+      {/* Main AMAR Doom Cabinet Frame */}
+      <section
+        ref={stageRef}
+        className={
+          isFullscreen
+            ? 'fixed inset-0 z-50 flex flex-col bg-amar-navy-deep p-2 sm:p-4'
+            : 'relative overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy-deep shadow-brutal-lg dark:border-amar-gold'
+        }
+      >
+        {/* Top Bezel Bar */}
+        <div className="flex items-center justify-between gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2 text-white dark:border-amar-gold/50">
+          <div className="flex min-w-0 items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
+            <Crosshair className="h-4 w-4 shrink-0 text-amar-green-bright" />
+            <span className="truncate text-amar-gold">
+              WAVE {hud.wave} / 4
             </span>
+            <span className="rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 text-[11px] font-bold text-white">
+              {hud.timeLeft}s
+            </span>
+          </div>
 
-            <h1 className="mt-4 font-arcade text-2xl text-zinc-950 sm:text-3xl">
-              APPROVE OR REJECT?
-            </h1>
-            <p className="mt-3 font-typewriter text-sm leading-relaxed text-zinc-800 sm:text-base">
-              You are the Student Council Procurement Officer. Process campus claims on the green
-              audit mat—approve legit budgets and slam REPORT on inflated bills, fake dates, and
-              &ldquo;duit kopi&rdquo; bribes!
+          <button
+            type="button"
+            onClick={handleToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-4 w-4" />
+                <span>Exit</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-4 w-4" />
+                <span>Fullscreen</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* First-Person Corridor Canvas Viewport */}
+        <div
+          onPointerMove={handleCanvasPointerMove}
+          onPointerLeave={handleCanvasPointerLeave}
+          onPointerDown={handleCanvasPointerDown}
+          onContextMenu={(e) => e.preventDefault()}
+          className={`relative w-full select-none touch-none overflow-hidden bg-slate-950 ${
+            hud.status === 'running' ? 'sm:cursor-none' : 'cursor-pointer'
+          } ${isFullscreen ? 'min-h-0 flex-1' : 'h-[310px] sm:h-auto sm:aspect-[900/460]'}`}
+          role="application"
+          aria-label="Audit Doom first-person corridor canvas. Click or tap targets to shoot."
+        >
+          <canvas ref={canvasRef} className="block h-full w-full" />
+
+          {/* Start Overlay when Idle */}
+          {hud.status === 'idle' && (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-amar-navy-deep/80 p-3 text-center sm:p-4">
+              <div className="arcade-scanlines max-w-md rounded-xl border-4 border-amar-navy bg-white p-4 text-amar-navy shadow-brutal-lg dark:border-amar-gold dark:bg-amar-navy dark:text-white sm:p-6">
+                <div className="mb-3 flex items-center justify-center gap-3">
+                  <div className="h-12 w-12 overflow-hidden rounded-lg border-2 border-amar-green bg-amar-navy-deep shadow-brutal-sm">
+                    <img
+                      src="/assets/characters/agent-amar.jpg"
+                      alt="Agent AMAR"
+                      className="pixel-art h-full w-full object-cover"
+                    />
+                  </div>
+                  <span className="font-arcade text-[10px] text-amar-gold">VS</span>
+                  <div className="h-12 w-12 overflow-hidden rounded-lg border-2 border-amar-red bg-amar-navy-deep shadow-brutal-sm">
+                    <img
+                      src="/assets/characters/the-corruptor.jpg"
+                      alt="The Corruptor"
+                      className="pixel-art h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+                <span className="inline-block rounded border border-black bg-amar-red px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                  FPS GALLERY SHOOTER • 60s • 4 WAVES
+                </span>
+                <h1 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
+                  Audit <span className="text-amar-gold">Doom</span>
+                </h1>
+                <p className="mt-1.5 text-xs leading-relaxed text-amar-graphite dark:text-amar-silver/90 sm:text-sm">
+                  Bust Bribe Drones (+100), Phantom Contractors (+150), and 2-hit Shady Bosses (+300).
+                  Hold fire on green-badged Whistleblowers!
+                </p>
+                <button
+                  type="button"
+                  onClick={handleStart}
+                  className="mt-4 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-amar-gold px-6 py-2.5 font-heading text-sm font-bold uppercase tracking-wider text-amar-navy shadow-brutal transition hover:bg-amar-gold-light active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                >
+                  <Play className="h-5 w-5 fill-current" />
+                  Lock &amp; Load
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Classic Doom-Style Bottom Status Bar HUD */}
+        <div className="grid grid-cols-12 items-center gap-2 border-t-4 border-amar-gold/60 bg-amar-navy px-2.5 py-2.5 text-white sm:gap-3 sm:px-4 sm:py-3">
+          {/* Score & Streak */}
+          <div className="col-span-4 rounded-lg border-2 border-amar-graphite bg-amar-navy-deep px-2.5 py-1.5 sm:col-span-3">
+            <p className="font-mono text-[9px] font-bold uppercase text-amar-silver/70 sm:text-[10px]">
+              SCORE {hud.streak >= 3 ? `• ${hud.streak}×` : ''}
             </p>
+            <p className="truncate font-mono text-lg font-bold text-amar-gold sm:text-2xl">
+              {hud.score.toLocaleString()}
+            </p>
+          </div>
 
-            <div className="mt-5 grid grid-cols-3 gap-2 font-mono text-xs">
-              <div className="rounded-lg border-2 border-black bg-emerald-300 p-2.5 font-bold">
-                <p>+100 PTS</p>
-                <p className="text-[10px] font-semibold">PER STAMP</p>
+          {/* Center: Reactive Pixel-Art Auditor Face + Hearts */}
+          <div className="col-span-4 flex items-center justify-center gap-2 sm:col-span-4 sm:gap-3">
+            <AuditorFacePortrait face={hud.face} />
+            <div className="flex flex-col items-start">
+              <span className="font-mono text-[9px] font-bold uppercase text-amar-silver/70 sm:text-[10px]">
+                INTEGRITY
+              </span>
+              <div className="mt-1 flex items-center gap-1">
+                {Array.from({ length: MAX_HEARTS }).map((_, i) => (
+                  <Heart
+                    key={i}
+                    className={`h-4 w-4 sm:h-5 sm:w-5 ${
+                      i < hud.hearts
+                        ? 'fill-amar-red-bright text-amar-red-bright'
+                        : 'fill-amar-navy-deep text-amar-graphite'
+                    }`}
+                  />
+                ))}
               </div>
-              <div className="rounded-lg border-2 border-black bg-amber-300 p-2.5 font-bold">
-                <p>+25× COMBO</p>
-                <p className="text-[10px] font-semibold">STREAK</p>
-              </div>
-              <div className="rounded-lg border-2 border-black bg-rose-400 p-2.5 font-bold text-white">
-                <p>-5 SEC</p>
-                <p className="text-[10px] font-semibold">MISTAKE</p>
+            </div>
+          </div>
+
+          {/* Right: Ammo Cells + Big Pressable RELOAD Button */}
+          <div className="col-span-4 flex flex-col items-end gap-1.5 sm:col-span-5 sm:flex-row sm:items-center sm:justify-end sm:gap-2.5">
+            <div className="hidden rounded-lg border-2 border-amar-graphite bg-amar-navy-deep px-2.5 py-1.5 sm:block">
+              <p className="font-mono text-[10px] font-bold uppercase text-amar-silver/70">
+                AMMO ({hud.ammo}/{MAX_AMMO})
+              </p>
+              <div className="mt-1 flex items-center gap-1">
+                {Array.from({ length: MAX_AMMO }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-3.5 w-2.5 rounded-sm border border-black ${
+                      i < hud.ammo ? 'bg-amar-green-bright' : 'bg-amar-graphite'
+                    }`}
+                  />
+                ))}
               </div>
             </div>
 
             <button
               type="button"
-              onClick={startNewShift}
-              className="mt-6 inline-flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-amber-400 px-8 py-3 font-arcade text-sm font-bold uppercase text-zinc-950 shadow-brutal transition hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:w-auto"
-            >
-              <Play className="h-5 w-5 fill-current" />
-              START 60s SHIFT
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* Active Auditor's Desk */}
-      {phase !== 'ready' && (
-        <>
-          {/* Neo-Brutalist HUD Strip */}
-          <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-            <div
-              className={`min-w-0 rounded-lg border-2 border-black px-3 py-2 shadow-brutal-sm transition ${
-                penaltyFlash
-                  ? 'bg-rose-500 text-white'
-                  : timeLeft <= 10
-                    ? 'bg-rose-400 text-zinc-950'
-                    : timeLeft <= 15
-                      ? 'bg-amber-300 text-zinc-950'
-                      : 'bg-[#fdfbf4] text-zinc-950 dark:bg-[#111827] dark:text-white'
+              onPointerDown={(e) => {
+                e.preventDefault();
+                handleReload();
+              }}
+              disabled={hud.status !== 'running' || hud.reloading || hud.ammo >= MAX_AMMO}
+              className={`inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-black px-2.5 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto sm:px-3.5 ${
+                hud.ammo === 0 && !hud.reloading
+                  ? 'animate-pulse bg-amar-red text-white'
+                  : hud.reloading
+                    ? 'bg-amar-gold text-amar-navy'
+                    : 'bg-amar-green text-white hover:bg-amar-green-bright'
               }`}
             >
-              <p className="flex items-center justify-between font-mono text-[10px] font-extrabold uppercase opacity-80">
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
-                  TIME
-                </span>
-                {penaltyFlash && <span>-5s!</span>}
-              </p>
-              <p className="mt-0.5 font-arcade text-xl font-bold">{timeLeft}s</p>
-            </div>
-
-            <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
-              <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
-                <Trophy className="h-3 w-3 text-amber-500" />
-                SCORE
-              </p>
-              <p className="mt-0.5 truncate font-arcade text-xl font-bold text-amber-600 dark:text-amber-400">
-                {score.toLocaleString()}
-              </p>
-            </div>
-
-            <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
-              <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
-                <Flame className="h-3 w-3 text-emerald-500" />
-                STREAK
-              </p>
-              <p className="mt-0.5 flex items-center gap-1.5 font-arcade text-xl font-bold text-emerald-600 dark:text-emerald-400">
-                {streak}×
-                {streak >= 2 && (
-                  <span className="rounded border border-black bg-emerald-400 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-zinc-950">
-                    +{streak * STREAK_BONUS}
-                  </span>
-                )}
-              </p>
-            </div>
-
-            <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
-              <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
-                <FileText className="h-3 w-3 text-sky-500" />
-                AUDITED
-              </p>
-              <p className="mt-0.5 font-arcade text-xl font-bold">
-                {processedCount}{' '}
-                <span className="font-mono text-xs font-bold opacity-70">({accuracy}%)</span>
-              </p>
-            </div>
-          </section>
-
-          {/* Feedback Ticker */}
-          <div
-            role="status"
-            aria-live="polite"
-            className={`flex items-start gap-2.5 rounded-lg border-2 border-black px-3.5 py-2.5 font-mono text-xs font-bold shadow-brutal-sm sm:text-sm ${
-              feedback?.type === 'correct'
-                ? 'bg-emerald-400 text-zinc-950'
-                : feedback?.type === 'wrong'
-                  ? 'bg-rose-500 text-white'
-                  : 'bg-[#fdfbf4] text-zinc-800 dark:bg-[#111827] dark:text-zinc-300'
-            }`}
-          >
-            {feedback?.type === 'correct' ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            ) : feedback?.type === 'wrong' ? (
-              <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            ) : (
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-            )}
-            <div className="min-w-0 break-words leading-snug">
-              {feedback ? (
-                <>
-                  <strong className="mr-1.5">{feedback.headline}</strong>
-                  <span className="font-medium opacity-95">{feedback.detail}</span>
-                </>
-              ) : (
-                'Inspect the claim on the green audit mat and slam APPROVE (←) or REPORT (→).'
-              )}
-            </div>
+              <RotateCw className={`h-4 w-4 shrink-0 ${hud.reloading ? 'animate-spin' : ''}`} />
+              <span>
+                {hud.reloading
+                  ? 'Reloading...'
+                  : `Reload (${hud.ammo}/${MAX_AMMO})`}
+              </span>
+            </button>
           </div>
+        </div>
 
-          {/* Green Cutting-Mat Auditor's Desk with 150ms Screen Shake */}
-          <motion.section
-            animate={deskShake ? { x: [0, -8, 8, -5, 5, 0] } : { x: 0 }}
-            transition={{ duration: 0.15 }}
-            className="desk-mat relative overflow-hidden rounded-xl border-4 border-black p-4 shadow-brutal-lg sm:p-6"
-          >
-            {/* Desk Mat Ruler Corner Label */}
-            <div className="mb-3 flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-200/70">
-              <span>AMAR AUDIT MAT // CM-GRID</span>
-              <span>DOC #{processedCount + 1}</span>
-            </div>
+        {/* ResultCard -> submits to Turso SQLite with game="approve_reject" */}
+        <ResultCard
+          isOpen={Boolean(gameOverResult)}
+          game="approve_reject"
+          gameTitle={
+            gameOverResult?.reason === 'hearts'
+              ? 'Integrity Breached!'
+              : 'Audit Doom • Sector Clear'
+          }
+          score={gameOverResult?.score ?? 0}
+          rankTitle={rankInfo?.title}
+          subtitle={rankInfo?.tagline}
+          stats={
+            gameOverResult
+              ? [
+                  {
+                    label: 'Targets Busted',
+                    value: `${gameOverResult.bustedCount} (${gameOverResult.accuracy}%)`,
+                  },
+                  {
+                    label: 'Wave / Best Streak',
+                    value: `W${gameOverResult.waveReached} • ${gameOverResult.bestStreak}×`,
+                  },
+                ]
+              : []
+          }
+          onPlayAgain={handleStart}
+        />
+      </section>
 
-            <div className="mx-auto w-full max-w-2xl">
-              <AnimatePresence mode="wait">
-                {currentDoc && (
-                  <motion.div
-                    key={`${currentDoc.id}-${processedCount}`}
-                    initial={{ x: 220, opacity: 0, rotate: 3 }}
-                    animate={{ x: 0, opacity: 1, rotate: 0 }}
-                    exit={{ x: -220, opacity: 0, rotate: -4 }}
-                    transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                    className="paper-grain perforated-paper relative overflow-hidden border-2 border-black px-5 py-6 text-zinc-950 shadow-brutal-lg sm:px-7 sm:py-7"
-                  >
-                    {/* Official Form Header */}
-                    <div className="flex flex-wrap items-start justify-between gap-2 border-b-2 border-black pb-3">
-                      <div>
-                        <p className="font-mono text-[10px] font-extrabold uppercase tracking-widest text-zinc-600">
-                          FORM AMAR-09 // OFFICIAL PROCUREMENT CLAIM
-                        </p>
-                        <h2 className="mt-1 font-typewriter text-xl font-bold leading-snug text-zinc-950 sm:text-2xl">
-                          {currentDoc.title}
-                        </h2>
-                      </div>
-                      <span className="border-2 border-black bg-zinc-950 px-2.5 py-1 font-mono text-xs font-bold text-amber-300">
-                        {currentDoc.docCode}
-                      </span>
-                    </div>
-
-                    {/* Typewriter Metadata Grid */}
-                    <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                      <div className="border-2 border-black bg-white/80 p-2.5">
-                        <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500">
-                          <Store className="h-3.5 w-3.5" />
-                          VENDOR / PAYEE
-                        </p>
-                        <p className="mt-1 break-words font-typewriter text-sm font-bold text-zinc-950">
-                          {currentDoc.vendorName}
-                        </p>
-                      </div>
-
-                      <div className="border-2 border-black bg-white/80 p-2.5">
-                        <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500">
-                          <Calendar className="h-3.5 w-3.5" />
-                          INVOICE DATE
-                        </p>
-                        <p className="mt-1 font-typewriter text-sm font-bold text-zinc-950">
-                          {currentDoc.date}
-                        </p>
-                      </div>
-
-                      <div className="border-2 border-black bg-amber-200 p-2.5">
-                        <p className="font-mono text-[10px] font-extrabold uppercase text-amber-950">
-                          CLAIM AMOUNT
-                        </p>
-                        <p className="mt-1 font-typewriter text-lg font-extrabold text-zinc-950">
-                          {currentDoc.amount}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Description */}
-                    <div className="mt-3.5 border-2 border-black bg-white/85 p-3">
-                      <p className="font-mono text-[10px] font-extrabold uppercase text-zinc-500">
-                        ITEMIZED PARTICULARS
-                      </p>
-                      <p className="mt-1.5 font-typewriter text-sm leading-relaxed text-zinc-900 sm:text-base">
-                        {currentDoc.description}
-                      </p>
-                    </div>
-
-                    {/* Tilted Yellow Sticky Note */}
-                    {currentDoc.stickyNote && (
-                      <div className="mt-4 -rotate-2 border-2 border-black bg-amber-300 p-3 text-zinc-950 shadow-brutal-sm">
-                        <p className="flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase text-amber-950">
-                          <StickyNote className="h-3.5 w-3.5" />
-                          ATTACHED STICKY NOTE
-                        </p>
-                        <p className="mt-1 font-typewriter text-sm font-bold italic leading-snug">
-                          &ldquo;{currentDoc.stickyNote}&rdquo;
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Slamming Ink Rubber Stamp Overlay */}
-                    {stampOverlay && (
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/10">
-                        <motion.div
-                          initial={{ scale: 2.5, opacity: 0, rotate: -24 }}
-                          animate={{ scale: 1, opacity: 1, rotate: -12 }}
-                          transition={{ type: 'spring', stiffness: 520, damping: 24 }}
-                          className={`rounded-lg border-4 px-6 py-2.5 font-arcade text-2xl font-black uppercase tracking-widest shadow-brutal sm:text-3xl ${
-                            stampOverlay === 'approved'
-                              ? 'border-emerald-700 bg-emerald-100/95 text-emerald-800'
-                              : 'border-rose-700 bg-rose-100/95 text-rose-700'
-                          }`}
-                        >
-                          {stampOverlay === 'approved' ? 'APPROVED' : 'REPORTED'}
-                        </motion.div>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Big Tactile Stamp Buttons */}
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
-                <button
-                  type="button"
-                  disabled={isTransitioning || phase !== 'playing'}
-                  onClick={() => handleDecision('approve')}
-                  className="flex min-h-[60px] cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-emerald-400 px-4 py-3 font-arcade text-sm font-bold uppercase text-zinc-950 shadow-brutal transition hover:bg-emerald-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 sm:text-base"
-                >
-                  <CheckCircle2 className="h-5 w-5 shrink-0" />
-                  <span>APPROVE</span>
-                  <span className="hidden items-center rounded border border-black bg-white/70 px-1.5 py-0.5 font-mono text-xs sm:inline-flex">
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isTransitioning || phase !== 'playing'}
-                  onClick={() => handleDecision('report')}
-                  className="flex min-h-[60px] cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-rose-500 px-4 py-3 font-arcade text-sm font-bold uppercase text-white shadow-brutal transition hover:bg-rose-400 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 sm:text-base"
-                >
-                  <AlertOctagon className="h-5 w-5 shrink-0" />
-                  <span>REPORT</span>
-                  <span className="hidden items-center rounded border border-black bg-black/25 px-1.5 py-0.5 font-mono text-xs sm:inline-flex">
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </button>
-              </div>
-            </div>
-          </motion.section>
-        </>
-      )}
-
-      <ResultCard
-        isOpen={phase === 'finished'}
-        game="approve_reject"
-        gameTitle="Shift Complete • Audit Desk"
-        score={score}
-        rankTitle={rankInfo.title}
-        subtitle={rankInfo.tagline}
-        stats={[
-          { label: 'Docs Processed', value: `${processedCount} (${accuracy}%)` },
-          { label: 'Best Streak', value: `${bestStreak}×` },
-        ]}
-        onPlayAgain={startNewShift}
-      />
+      {/* Quick Target Guide Strip */}
+      <section className="rounded-xl border-2 border-black bg-[#fdfbf4] p-3.5 shadow-brutal-sm dark:bg-[#111827]">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold">
+          <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+            <Crosshair className="h-3.5 w-3.5" />
+            Drone +100 • Contractor +150 • Shady Boss (2-Hit) +300
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+            <ShieldAlert className="h-3.5 w-3.5" />
+            Hold Fire on Whistleblowers &amp; Interns (-150)
+          </span>
+        </div>
+      </section>
     </main>
   );
 }

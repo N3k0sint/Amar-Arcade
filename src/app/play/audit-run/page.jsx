@@ -204,7 +204,7 @@ export default function AuditRunPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
       {/* Collapsible How to Play */}
-      <section className="overflow-hidden rounded-xl border-2 border-black bg-[#fdfbf4] shadow-brutal-sm dark:border-emerald-400/70 dark:bg-[#111827]">
+      <section className="overflow-hidden rounded-xl border-2 border-amar-navy bg-white shadow-brutal-sm dark:border-amar-gold/70 dark:bg-amar-navy">
         <button
           type="button"
           onClick={() => {
@@ -212,11 +212,11 @@ export default function AuditRunPage() {
             setShowHowToPlay((prev) => !prev);
           }}
           aria-expanded={showHowToPlay}
-          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left font-arcade text-xs font-bold uppercase text-zinc-950 transition hover:bg-emerald-200 dark:text-emerald-400 dark:hover:bg-zinc-800"
+          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-left font-heading text-xs font-bold uppercase tracking-wider text-amar-navy transition hover:bg-amar-silver/60 dark:text-amar-gold dark:hover:bg-amar-graphite sm:text-sm"
         >
           <span className="inline-flex items-center gap-2">
             <HelpCircle className="h-4 w-4 shrink-0" />
-            HOW TO PLAY — AUDIT RUN
+            How to Play — Audit Run
           </span>
           <ChevronDown
             className={`h-4 w-4 shrink-0 transition-transform ${
@@ -225,99 +225,111 @@ export default function AuditRunPage() {
           />
         </button>
         {showHowToPlay && (
-          <ul className="space-y-1.5 border-t-2 border-black bg-emerald-50 px-4 py-3 font-mono text-xs leading-relaxed text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
+          <ul className="space-y-1.5 border-t-2 border-amar-navy/20 bg-amar-silver/40 px-4 py-3 text-xs leading-relaxed text-amar-navy dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver sm:text-sm">
             <li>
-              • <strong>JUMP:</strong> Press <code>Space</code> / <code>↑</code>, tap the screen,
-              or press <strong>JUMP</strong> to clear Bribe Envelopes &amp; Fake Tenders.
+              • <strong>Jump:</strong> Press <code className="font-mono">Space</code> /{' '}
+              <code className="font-mono">↑</code>, tap the screen, or press <strong>JUMP</strong>{' '}
+              to clear Bribe Envelopes &amp; Fake Tenders.
             </li>
             <li>
-              • <strong>DUCK / SLIDE:</strong> Hold <code>↓</code> or press <strong>DUCK</strong>{' '}
-              to slide under flying Shady Deals.
+              • <strong>Duck / Slide:</strong> Hold <code className="font-mono">↓</code> or press{' '}
+              <strong>DUCK</strong> to crouch-sprint under flying Shady Deals.
             </li>
             <li>
-              • <strong>BONUS:</strong> Grab Truth Files &amp; Integrity Stars for{' '}
+              • <strong>Bonus:</strong> Grab Truth Files &amp; Integrity Stars for{' '}
               <strong>+50 pts</strong>. Speed increases every 10 seconds!
             </li>
           </ul>
         )}
       </section>
 
-      {/* Neo-Brutalist HUD */}
+      {/* AMAR Institutional HUD */}
       <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-        <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
-          <p className="font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
-            SCORE
+        <div className="min-w-0 rounded-xl border-2 border-amar-navy bg-white px-3.5 py-2.5 text-amar-navy shadow-brutal-sm dark:border-amar-graphite dark:bg-amar-navy dark:text-white">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amar-graphite dark:text-amar-silver/70">
+            Score
           </p>
-          <p className="mt-0.5 truncate font-arcade text-xl font-bold text-amber-600 dark:text-amber-400">
+          <p className="mt-0.5 truncate font-mono text-2xl font-bold text-amar-navy dark:text-amar-gold">
             {hud.score.toLocaleString()}
           </p>
         </div>
 
-        <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
-          <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
-            <Trophy className="h-3 w-3 shrink-0 text-amber-500" />
-            SESSION BEST
+        <div className="min-w-0 rounded-xl border-2 border-amar-navy bg-white px-3.5 py-2.5 text-amar-navy shadow-brutal-sm dark:border-amar-graphite dark:bg-amar-navy dark:text-white">
+          <p className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-amar-graphite dark:text-amar-silver/70">
+            <Trophy className="h-3 w-3 shrink-0 text-amar-gold" />
+            Session Best
           </p>
-          <p className="mt-0.5 truncate font-arcade text-xl font-bold">
+          <p className="mt-0.5 truncate font-mono text-2xl font-bold">
             {Math.max(sessionBest, hud.score).toLocaleString()}
           </p>
         </div>
 
-        <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
-          <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
-            <Gauge className="h-3 w-3 shrink-0 text-emerald-500" />
-            SPEED TIER
+        <div className="min-w-0 rounded-xl border-2 border-amar-navy bg-white px-3.5 py-2.5 text-amar-navy shadow-brutal-sm dark:border-amar-graphite dark:bg-amar-navy dark:text-white">
+          <p className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-amar-graphite dark:text-amar-silver/70">
+            <Gauge className="h-3 w-3 shrink-0 text-amar-green-bright" />
+            Speed Tier
           </p>
-          <p className="mt-0.5 font-arcade text-xl font-bold text-emerald-600 dark:text-emerald-400">
+          <p className="mt-0.5 font-mono text-2xl font-bold text-amar-green dark:text-amar-green-bright">
             LVL {hud.speedLevel}
           </p>
         </div>
 
-        <div className="min-w-0 rounded-lg border-2 border-black bg-[#fdfbf4] px-3 py-2 text-zinc-950 shadow-brutal-sm dark:bg-[#111827] dark:text-white">
-          <p className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400">
-            <FileCheck2 className="h-3 w-3 shrink-0 text-emerald-500" />
-            FILES (+50)
+        <div className="min-w-0 rounded-xl border-2 border-amar-navy bg-white px-3.5 py-2.5 text-amar-navy shadow-brutal-sm dark:border-amar-graphite dark:bg-amar-navy dark:text-white">
+          <p className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-amar-graphite dark:text-amar-silver/70">
+            <FileCheck2 className="h-3 w-3 shrink-0 text-amar-green-bright" />
+            Files (+50)
           </p>
-          <p className="mt-0.5 font-arcade text-xl font-bold text-emerald-600 dark:text-emerald-400">
+          <p className="mt-0.5 font-mono text-2xl font-bold text-amar-green dark:text-amar-green-bright">
             {hud.collectibles}
           </p>
         </div>
       </section>
 
-      {/* Retro Arcade Cabinet Screen */}
+      {/* AMAR Arcade Cabinet Screen */}
       <section
         ref={stageContainerRef}
         className={
           isFullscreen
-            ? 'fixed inset-0 z-50 flex flex-col bg-zinc-950 p-2.5 sm:p-4'
-            : 'relative overflow-hidden rounded-xl border-4 border-black bg-zinc-950 shadow-brutal-lg dark:border-emerald-400'
+            ? 'fixed inset-0 z-50 flex flex-col bg-amar-navy-deep p-2.5 sm:p-4'
+            : 'relative overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy-deep shadow-brutal-lg dark:border-amar-gold'
         }
       >
         {/* Cabinet Top Bezel */}
-        <div className="flex items-center justify-between gap-2 border-b-4 border-black bg-zinc-900 px-3 py-2 text-white">
-          <div className="flex min-w-0 items-center gap-2 font-arcade text-[11px]">
-            <span
-              className={`h-2.5 w-2.5 shrink-0 rounded-full border border-black ${
-                hud.status === 'running'
-                  ? 'animate-pulse bg-emerald-400'
+        <div className="flex items-center justify-between gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2 text-white dark:border-amar-gold/50">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="h-8 w-8 shrink-0 overflow-hidden rounded border border-amar-gold bg-amar-navy-deep">
+              <img
+                src="/assets/characters/agent-amar.jpg"
+                alt="Agent AMAR"
+                className="pixel-art h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex min-w-0 items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
+              <span
+                className={`h-2.5 w-2.5 shrink-0 rounded-full border border-black ${
+                  hud.status === 'running'
+                    ? 'animate-pulse bg-amar-green-bright'
+                    : hud.status === 'gameover'
+                      ? 'bg-amar-red-bright'
+                      : 'bg-amar-gold'
+                }`}
+              />
+              <span className="truncate text-amar-silver">
+                {hud.status === 'running'
+                  ? 'Audit In Progress'
                   : hud.status === 'gameover'
-                    ? 'bg-rose-500'
-                    : 'bg-amber-400'
-              }`}
-            />
-            <span className="truncate">
-              {hud.status === 'running'
-                ? 'AUDIT IN PROGRESS'
-                : hud.status === 'gameover'
-                  ? 'CORRUPTION HIT!'
-                  : 'READY TO RUN'}
-            </span>
+                    ? 'Corruption Hit!'
+                    : 'Ready to Run'}
+              </span>
+            </div>
           </div>
 
           {isFullscreen && (
-            <div className="flex items-center gap-3 font-arcade text-xs sm:text-sm">
-              <span className="text-amber-400">SCORE: {hud.score.toLocaleString()}</span>
-              <span className="hidden text-emerald-400 sm:inline">LVL {hud.speedLevel}</span>
+            <div className="flex items-center gap-3 font-mono text-xs font-bold sm:text-sm">
+              <span className="text-amar-gold">SCORE: {hud.score.toLocaleString()}</span>
+              <span className="hidden text-amar-green-bright sm:inline">
+                LVL {hud.speedLevel}
+              </span>
             </div>
           )}
 
@@ -325,17 +337,17 @@ export default function AuditRunPage() {
             type="button"
             onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? 'Exit fullscreen mode' : 'Enter fullscreen mode'}
-            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-emerald-400 px-3 py-1.5 font-arcade text-xs font-bold uppercase text-zinc-950 shadow-brutal-sm transition hover:bg-emerald-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
           >
             {isFullscreen ? (
               <>
                 <Minimize2 className="h-4 w-4" />
-                <span>EXIT</span>
+                <span>Exit</span>
               </>
             ) : (
               <>
                 <Maximize2 className="h-4 w-4" />
-                <span>FULLSCREEN</span>
+                <span>Fullscreen</span>
               </>
             )}
           </button>
@@ -360,21 +372,21 @@ export default function AuditRunPage() {
               onPointerLeave={handleDuckUp}
               onPointerCancel={handleDuckUp}
               aria-label="Hold to duck or slide"
-              className={`absolute bottom-3 right-3 z-20 hidden min-h-[48px] min-w-[96px] select-none touch-none items-center justify-center gap-1.5 rounded-lg border-2 border-black px-4 py-2 font-arcade text-xs font-bold uppercase shadow-brutal-sm transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:inline-flex ${
+              className={`absolute bottom-3 right-3 z-20 hidden min-h-[48px] min-w-[96px] select-none touch-none items-center justify-center gap-1.5 rounded-lg border-2 border-black px-4 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:inline-flex ${
                 isDuckPressed
-                  ? 'bg-amber-400 text-zinc-950'
-                  : 'bg-emerald-400 text-zinc-950 hover:bg-emerald-300'
+                  ? 'bg-amar-red text-white'
+                  : 'bg-amar-gold text-amar-navy hover:bg-amar-gold-light'
               }`}
             >
               <ArrowDown className="h-4 w-4" />
-              DUCK
+              Duck
             </button>
           )}
         </div>
 
         {/* Dedicated Arcade Touch Control Deck on Mobile & Fullscreen */}
         <div
-          className={`grid grid-cols-2 gap-2.5 border-t-4 border-black bg-zinc-900 p-2.5 ${
+          className={`grid grid-cols-2 gap-2.5 border-t-4 border-amar-navy bg-amar-navy p-2.5 dark:border-amar-gold/50 ${
             isFullscreen ? 'grid' : 'grid sm:hidden'
           }`}
         >
@@ -382,10 +394,10 @@ export default function AuditRunPage() {
             type="button"
             onPointerDown={handleJumpButtonDown}
             aria-label="Tap to jump"
-            className="inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black bg-emerald-400 px-4 py-3 font-arcade text-sm font-bold uppercase text-zinc-950 shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            className="inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black bg-amar-green px-4 py-3 font-heading text-sm font-bold uppercase tracking-wider text-white shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
           >
             <ArrowUp className="h-5 w-5" />
-            JUMP
+            Jump
           </button>
 
           <button
@@ -395,14 +407,14 @@ export default function AuditRunPage() {
             onPointerLeave={handleDuckUp}
             onPointerCancel={handleDuckUp}
             aria-label="Hold to duck or slide"
-            className={`inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black px-4 py-3 font-arcade text-sm font-bold uppercase shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+            className={`inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black px-4 py-3 font-heading text-sm font-bold uppercase tracking-wider shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
               isDuckPressed
-                ? 'bg-rose-500 text-white'
-                : 'bg-amber-400 text-zinc-950'
+                ? 'bg-amar-red text-white'
+                : 'bg-amar-gold text-amar-navy'
             }`}
           >
             <ArrowDown className="h-5 w-5" />
-            DUCK / SLIDE
+            Duck / Slide
           </button>
         </div>
 
@@ -433,34 +445,34 @@ export default function AuditRunPage() {
 
       {/* Controls & Field Intel Cards */}
       <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="rounded-xl border-2 border-black bg-[#fdfbf4] p-4 shadow-brutal-sm dark:bg-[#111827]">
-          <h2 className="font-arcade text-xs font-bold uppercase text-zinc-950 dark:text-white">
-            CONTROLS
+        <div className="rounded-xl border-2 border-amar-navy bg-white p-4 shadow-brutal-sm dark:border-amar-graphite dark:bg-amar-navy">
+          <h2 className="font-heading text-xs font-bold uppercase tracking-wider text-amar-navy dark:text-amar-gold">
+            Controls
           </h2>
           <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
-            <span className="inline-flex items-center gap-1 rounded border-2 border-black bg-emerald-300 px-2.5 py-1 text-zinc-950">
+            <span className="inline-flex items-center gap-1 rounded border border-black bg-amar-green px-2.5 py-1 text-white">
               <ArrowUp className="h-3.5 w-3.5" />
               SPACE / ↑ / TAP
             </span>
-            <span className="text-zinc-600 dark:text-zinc-400">Jump</span>
-            <span className="inline-flex items-center gap-1 rounded border-2 border-black bg-amber-300 px-2.5 py-1 text-zinc-950">
+            <span className="text-amar-graphite dark:text-amar-silver/80">Jump</span>
+            <span className="inline-flex items-center gap-1 rounded border border-black bg-amar-gold px-2.5 py-1 text-amar-navy">
               <ArrowDown className="h-3.5 w-3.5" />
               ↓ / DUCK
             </span>
-            <span className="text-zinc-600 dark:text-zinc-400">Slide</span>
+            <span className="text-amar-graphite dark:text-amar-silver/80">Crouch-Sprint</span>
           </div>
         </div>
 
-        <div className="rounded-xl border-2 border-black bg-[#fdfbf4] p-4 shadow-brutal-sm dark:bg-[#111827]">
-          <h2 className="font-arcade text-xs font-bold uppercase text-zinc-950 dark:text-white">
-            FIELD INTEL
+        <div className="rounded-xl border-2 border-amar-navy bg-white p-4 shadow-brutal-sm dark:border-amar-graphite dark:bg-amar-navy">
+          <h2 className="font-heading text-xs font-bold uppercase tracking-wider text-amar-navy dark:text-amar-gold">
+            Field Intel
           </h2>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs font-bold">
-            <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 text-amar-green dark:text-amar-green-bright">
               <Sparkles className="h-3.5 w-3.5" />
               Truth Files &amp; Stars: +50
             </span>
-            <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+            <span className="inline-flex items-center gap-1.5 text-amar-red dark:text-amar-red-bright">
               <ShieldAlert className="h-3.5 w-3.5" />
               Bribes &amp; Shady Deals: Avoid!
             </span>

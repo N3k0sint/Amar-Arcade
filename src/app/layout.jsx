@@ -1,40 +1,41 @@
 import {
-  JetBrains_Mono,
-  Silkscreen,
+  IBM_Plex_Mono,
+  Inter,
+  Press_Start_2P,
   Space_Grotesk,
-  Special_Elite,
 } from 'next/font/google';
 import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 import './globals.css';
 
-const fontArcade = Silkscreen({
+const fontHeading = Space_Grotesk({
   subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-arcade',
+  weight: ['500', '600', '700'],
+  variable: '--font-heading',
 });
 
-const fontTypewriter = Special_Elite({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-typewriter',
-});
-
-const fontSans = Space_Grotesk({
+const fontSans = Inter({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
 });
 
-const fontMono = JetBrains_Mono({
+const fontMono = IBM_Plex_Mono({
   subsets: ['latin'],
-  weight: ['400', '600', '700'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-mono',
+});
+
+const fontArcade = Press_Start_2P({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-arcade',
 });
 
 export const metadata = {
   title: 'AMAR Integrity Arcade',
   description:
-    'University anti-corruption & integrity club retro web game hub with live campus leaderboards.',
+    'Malaysian university anti-corruption & integrity club indie arcade gaming experience with original pixel-art characters and live campus leaderboards.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
@@ -47,7 +48,7 @@ export const metadata = {
   openGraph: {
     title: 'AMAR Integrity Arcade',
     description:
-      'University anti-corruption & integrity club retro web game hub with live campus leaderboards.',
+      'Malaysian university anti-corruption & integrity club indie arcade gaming experience.',
     images: [{ url: '/amar-icon.png', width: 512, height: 512, alt: 'AMAR MIIT Logo' }],
   },
 };
@@ -68,14 +69,15 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${fontArcade.variable} ${fontTypewriter.variable} ${fontSans.variable} ${fontMono.variable}`}
+      className={`dark ${fontHeading.variable} ${fontSans.variable} ${fontMono.variable} ${fontArcade.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="flex min-h-screen flex-col font-sans text-zinc-950 antialiased selection:bg-amber-300 selection:text-zinc-950 dark:text-zinc-100 dark:selection:bg-emerald-400 dark:selection:text-zinc-950">
+      <body className="flex min-h-screen flex-col font-sans text-amar-navy antialiased selection:bg-amar-gold selection:text-amar-navy dark:text-amar-silver">
         <Navbar />
         {children}
+        <Footer />
       </body>
     </html>
   );

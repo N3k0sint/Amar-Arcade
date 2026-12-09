@@ -6,12 +6,12 @@ import { motion } from 'framer-motion';
 import {
   Check,
   ChevronRight,
+  Crosshair,
   Edit3,
   Footprints,
   Layers,
   Shield,
   Sparkles,
-  Stamp,
   Terminal,
   Trophy,
   UserCheck,
@@ -23,6 +23,7 @@ import {
   saveStoredNickname,
 } from '@/lib/player';
 import { playClick, playCollect } from '@/lib/sound';
+import { getStoredTheme, THEME_EVENT } from '@/lib/theme';
 
 const CARTRIDGES = [
   {
@@ -30,48 +31,87 @@ const CARTRIDGES = [
     cartCode: 'CART-01',
     href: '/play/audit-run',
     badge: 'FIELD OPS',
-    title: 'AUDIT RUN',
-    subtitle: '2D ENDLESS RUNNER',
+    difficulty: 'FAST REFLEX',
+    title: 'Audit Run',
+    subtitle: 'KL Campus 2D Endless Runner',
     description:
-      'Sprint the campus skyline, grab Truth Files (+50), leap Bribe Envelopes, and duck under Shady Deals.',
-    cta: 'INSERT COIN',
+      'Sprint across the Kuala Lumpur campus skyline, collect Truth Files (+50), leap Bribe Envelopes, and crouch-run under Shady Deals.',
+    cta: 'PLAY AUDIT RUN',
     icon: Footprints,
-    headerBg: 'bg-emerald-400 text-zinc-950',
-    shadowHover: 'hover:shadow-brutal-emerald',
-    ctaBg: 'bg-emerald-400 text-zinc-950 hover:bg-emerald-300',
-    tilt: -1.5,
+    coverImage: '/assets/environments/kl-campus-skyline.jpg',
+    portrait: '/assets/characters/agent-amar.jpg',
+    portraitAlt: 'Agent AMAR',
+    accentBorder: 'border-amar-green',
+    accentBg: 'bg-amar-green text-white',
+    ctaClass: 'bg-amar-gold text-amar-navy hover:bg-amar-gold-light',
+    tilt: -1.1,
   },
   {
     id: 'approve_reject',
-    cartCode: 'CASE-02',
+    cartCode: 'CART-02',
     href: '/play/approve-reject',
-    badge: 'DESK OPS',
-    title: 'APPROVE OR REJECT',
-    subtitle: '60s AUDIT DESK',
+    badge: 'COMBAT OPS',
+    difficulty: '60s 4-WAVE FPS',
+    title: 'Audit Doom',
+    subtitle: 'First-Person Corridor Shooter',
     description:
-      'Inspect campus claims, fake dates, and "duit kopi" sticky notes on the green audit mat. Stamp fast!',
-    cta: 'OPEN DOSSIER',
-    icon: Stamp,
-    headerBg: 'bg-amber-400 text-zinc-950',
-    shadowHover: 'hover:shadow-brutal-amber',
-    ctaBg: 'bg-amber-400 text-zinc-950 hover:bg-amber-300',
-    tilt: 1.2,
+      'Defend Sector 09 Audit Vault against Bribe Drones, Phantom Contractors, and 2-hit Shady Bosses—hold fire on Whistleblowers!',
+    cta: 'LOCK & LOAD',
+    icon: Crosshair,
+    coverImage: '/assets/environments/investigation-corridor.jpg',
+    portrait: '/assets/characters/the-corruptor.jpg',
+    portraitAlt: 'The Corruptor',
+    accentBorder: 'border-amar-red',
+    accentBg: 'bg-amar-red text-white',
+    ctaClass: 'bg-amar-gold text-amar-navy hover:bg-amar-gold-light',
+    tilt: 1.0,
   },
   {
     id: 'integrity_swipe',
-    cartCode: 'DECK-03',
+    cartCode: 'CART-03',
     href: '/play/integrity-swipe',
     badge: 'ETHICS OPS',
-    title: 'INTEGRITY SWIPE',
-    subtitle: 'DILEMMA CARD SWIPER',
+    difficulty: '22 DILEMMAS',
+    title: 'Integrity Swipe',
+    subtitle: 'Campus & Career Card Swiper',
     description:
-      'Swipe left or right on 22 campus & career dilemmas. Keep Integrity, Budget, Reputation, and Popularity alive!',
-    cta: 'DRAW CARDS',
+      'Navigate 22 Malaysian university & early-career ethical dilemmas. Balance Integrity, Budget, Reputation, and Popularity!',
+    cta: 'ENTER BRIEFING',
     icon: Layers,
-    headerBg: 'bg-rose-500 text-white',
-    shadowHover: 'hover:shadow-brutal-rose',
-    ctaBg: 'bg-rose-500 text-white hover:bg-rose-400',
-    tilt: -1.2,
+    coverImage: '/assets/environments/investigation-room.jpg',
+    portrait: '/assets/characters/integrity-mentor.jpg',
+    portraitAlt: 'Integrity Mentor',
+    accentBorder: 'border-amar-gold',
+    accentBg: 'bg-amar-gold text-amar-navy',
+    ctaClass: 'bg-amar-gold text-amar-navy hover:bg-amar-gold-light',
+    tilt: -1.0,
+  },
+];
+
+const CAST = [
+  {
+    name: 'Agent AMAR',
+    role: 'Lead Investigator',
+    img: '/assets/characters/agent-amar.jpg',
+    accent: 'border-amar-green',
+  },
+  {
+    name: 'Integrity Mentor',
+    role: 'Ethics Advisor',
+    img: '/assets/characters/integrity-mentor.jpg',
+    accent: 'border-amar-gold',
+  },
+  {
+    name: 'The Corruptor',
+    role: 'Fictional Antagonist',
+    img: '/assets/characters/the-corruptor.jpg',
+    accent: 'border-amar-red',
+  },
+  {
+    name: 'Integrity Guardian',
+    role: 'Honor Emblem',
+    img: '/assets/characters/integrity-guardian.jpg',
+    accent: 'border-amar-gold',
   },
 ];
 
@@ -82,11 +122,13 @@ export default function HubPage() {
   const [draftName, setDraftName] = useState('');
   const [savedFlash, setSavedFlash] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [theme, setTheme] = useState('dark');
 
   useEffect(() => {
     const stored = getStoredNickname();
     setNickname(stored);
     setDraftName(stored);
+    setTheme(getStoredTheme());
     setHydrated(true);
 
     const handleSync = (e) => {
@@ -95,8 +137,15 @@ export default function HubPage() {
       setDraftName(next);
       if (next) setIsEditingName(false);
     };
+    const handleThemeSync = (e) => {
+      setTheme(e.detail ?? getStoredTheme());
+    };
     window.addEventListener(NICKNAME_EVENT, handleSync);
-    return () => window.removeEventListener(NICKNAME_EVENT, handleSync);
+    window.addEventListener(THEME_EVENT, handleThemeSync);
+    return () => {
+      window.removeEventListener(NICKNAME_EVENT, handleSync);
+      window.removeEventListener(THEME_EVENT, handleThemeSync);
+    };
   }, []);
 
   const handleNicknameSubmit = (e) => {
@@ -110,61 +159,74 @@ export default function HubPage() {
     setTimeout(() => setSavedFlash(false), 1800);
   };
 
-  // First-page Agency Terminal Codename Gate (before entering games)
+  // First-page Agent Login Terminal (before entering the games)
   if (!hydrated || !nickname) {
     return (
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 py-7 sm:px-6 sm:py-10">
         <motion.section
-          initial={{ y: 18, opacity: 0 }}
+          initial={{ y: 16, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-          className="arcade-scanlines w-full overflow-hidden rounded-xl border-4 border-black bg-[#fdfbf4] shadow-brutal-lg dark:border-emerald-400 dark:bg-[#111827]"
+          className="w-full overflow-hidden rounded-xl border-4 border-amar-navy bg-white shadow-brutal-lg dark:border-amar-gold dark:bg-amar-navy"
         >
-          {/* Terminal Window Top Bar */}
-          <div className="flex items-center justify-between border-b-4 border-black bg-zinc-950 px-4 py-2.5 text-emerald-400 dark:border-emerald-400/60">
-            <span className="inline-flex items-center gap-2 font-arcade text-xs">
-              <Terminal className="h-4 w-4" />
-              AMAR_HQ // AGENT_LOGIN
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-            </span>
+          {/* Illustrated AMAR HQ Command Room Header */}
+          <div className="relative h-40 w-full overflow-hidden border-b-4 border-amar-navy dark:border-amar-gold sm:h-48">
+            <img
+              src="/assets/environments/amar-hq.jpg"
+              alt="AMAR Headquarters Command Room"
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-amar-navy via-amar-navy/55 to-transparent" />
+
+            {/* Top Terminal Bar */}
+            <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-amar-navy/90 px-4 py-2 text-amar-gold">
+              <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
+                <Terminal className="h-3.5 w-3.5" />
+                AMAR HQ // AGENT REGISTRATION
+              </span>
+              <span className="font-arcade text-[9px] text-amar-silver">MY-EDU</span>
+            </div>
+
+            {/* Agent AMAR Portrait + Official AMAR Crest */}
+            <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-3">
+              <div className="flex items-end gap-3">
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 border-amar-gold bg-amar-navy shadow-brutal-sm sm:h-20 sm:w-20">
+                  <img
+                    src="/assets/characters/agent-amar.jpg"
+                    alt="Agent AMAR"
+                    className="pixel-art h-full w-full object-cover"
+                  />
+                </div>
+                <div className="pb-1">
+                  <span className="inline-flex items-center gap-1 rounded border border-amar-gold/60 bg-amar-navy/90 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amar-gold">
+                    <Shield className="h-3 w-3" />
+                    AMAR ANTI-CORRUPTION CLUB
+                  </span>
+                  <h1 className="mt-1 font-heading text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    AMAR Integrity Arcade
+                  </h1>
+                </div>
+              </div>
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-amar-gold bg-amber-50 p-0.5 shadow-brutal-sm dark:bg-amar-navy-deep">
+                <img
+                  src={theme === 'light' ? '/amar-icon-light.png' : '/amar-icon.png'}
+                  alt="AMAR MIIT Logo"
+                  className="pixel-art h-full w-full object-contain"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="p-5 sm:p-7">
-            <div className="flex items-center gap-3">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 border-black bg-white p-1 shadow-brutal-sm">
-                <img
-                  src="/amar-icon.png"
-                  alt="AMAR MIIT Logo"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border-2 border-black bg-emerald-400 px-3 py-1.5 font-mono text-[11px] font-extrabold uppercase text-zinc-950 shadow-brutal-sm">
-                <Shield className="h-3.5 w-3.5 shrink-0" />
-                <span className="leading-snug">AMAR ANTI-CORRUPTION CLUB</span>
-              </div>
-            </div>
-
-            <h1 className="mt-5 font-arcade text-2xl leading-tight tracking-wide text-zinc-950 dark:text-white sm:text-3xl">
-              AMAR INTEGRITY{' '}
-              <span className="inline-block bg-emerald-400 px-2 py-0.5 text-zinc-950">
-                ARCADE
-              </span>
-            </h1>
-
-            <p className="mt-3 text-sm font-medium leading-relaxed text-zinc-700 dark:text-zinc-300 sm:text-base">
-              Register your agent codename to unlock 3 rapid-fire integrity cartridges and compete
-              on the live university leaderboard.
+            <p className="text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90 sm:text-base">
+              Welcome to Headquarters. Register your agent codename to unlock 3 Malaysian
+              integrity missions and compete on the live campus leaderboard.
             </p>
 
-            {/* Codename Input Box */}
-            <div className="mt-6 rounded-xl border-2 border-black bg-amber-50 p-4 shadow-brutal-sm dark:bg-zinc-950 sm:p-5">
-              <span className="flex items-center gap-1.5 font-arcade text-xs font-bold uppercase text-amber-700 dark:text-amber-400">
-                <UserCheck className="h-4 w-4" />
-                AGENT CODENAME
+            <div className="mt-5 rounded-xl border-2 border-amar-navy bg-amar-silver/60 p-4 shadow-brutal-sm dark:border-amar-graphite dark:bg-amar-navy-deep sm:p-5">
+              <span className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-amar-navy dark:text-amar-gold">
+                <UserCheck className="h-4 w-4 text-amar-green dark:text-amar-gold" />
+                Agent Codename (Max 16 Chars)
               </span>
 
               <form onSubmit={handleNicknameSubmit} className="mt-3 flex flex-col gap-3">
@@ -176,15 +238,15 @@ export default function HubPage() {
                   placeholder="e.g. AuditorZero"
                   aria-label="Enter your agent codename"
                   autoFocus
-                  className="min-h-[48px] w-full rounded-lg border-2 border-black bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-zinc-950 placeholder-zinc-400 outline-none focus:bg-emerald-50 dark:bg-zinc-900 dark:text-white dark:placeholder-zinc-500"
+                  className="min-h-[48px] w-full rounded-lg border-2 border-amar-navy bg-white px-3.5 py-2.5 font-mono text-sm font-semibold text-amar-navy placeholder-slate-400 outline-none focus:border-amar-green dark:border-amar-graphite dark:bg-amar-navy dark:text-white dark:focus:border-amar-gold"
                 />
                 <button
                   type="submit"
                   disabled={!draftName.trim()}
-                  className="inline-flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-emerald-400 px-4 py-3 font-arcade text-xs font-bold uppercase text-zinc-950 shadow-brutal transition hover:bg-emerald-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
+                  className="inline-flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-amar-navy bg-amar-gold px-4 py-3 font-heading text-sm font-bold uppercase tracking-wider text-amar-navy shadow-brutal transition hover:bg-amar-gold-light active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Check className="h-4 w-4" />
-                  SAVE CODENAME &amp; ENTER
+                  Save Codename &amp; Enter HQ
                 </button>
               </form>
             </div>
@@ -196,175 +258,218 @@ export default function HubPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-7 px-4 py-6 sm:px-6 sm:py-8">
-      {/* Arcade Cabinet / Agency Terminal Banner */}
-      <section className="arcade-scanlines overflow-hidden rounded-xl border-4 border-black bg-[#fdfbf4] shadow-brutal-lg dark:border-emerald-400 dark:bg-[#111827]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-4 border-black bg-zinc-950 px-4 py-2 text-emerald-400 dark:border-emerald-400/60">
-          <span className="inline-flex items-center gap-2 font-arcade text-xs">
-            <Terminal className="h-4 w-4" />
-            AMAR_ARCADE_CABINET // ONLINE
-          </span>
-          <span className="font-mono text-[11px] font-bold uppercase text-amber-400">
-            3 CARTRIDGES LOADED
-          </span>
-        </div>
+      {/* Illustrated AMAR Headquarters Command Stage */}
+      <section className="overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy text-amar-silver shadow-brutal-lg dark:border-amar-gold">
+        <div className="relative min-h-[220px] w-full overflow-hidden">
+          <img
+            src="/assets/environments/amar-hq.jpg"
+            alt="AMAR Headquarters Environment"
+            className="absolute inset-0 h-full w-full object-cover opacity-45"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-amar-navy via-amar-navy/85 to-amar-navy/60" />
 
-        <div className="flex flex-col justify-between gap-5 p-5 lg:flex-row lg:items-center lg:p-7">
-          <div className="flex items-start gap-4">
-            <div className="hidden h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-black bg-white p-1 shadow-brutal-sm sm:block">
-              <img
-                src="/amar-icon.png"
-                alt="AMAR MIIT Logo"
-                className="h-full w-full object-contain"
-              />
-            </div>
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded border-2 border-black bg-amber-300 px-2.5 py-0.5 font-mono text-[11px] font-extrabold uppercase text-zinc-950">
-                <Shield className="h-3.5 w-3.5" />
-                AMAR ANTI-CORRUPTION &amp; INTEGRITY CLUB
-              </span>
-              <h1 className="mt-3 font-arcade text-2xl leading-tight text-zinc-950 dark:text-white sm:text-3xl">
-                SELECT YOUR{' '}
-                <span className="inline-block bg-emerald-400 px-2 py-0.5 text-zinc-950">
-                  MISSION
-                </span>
-              </h1>
-              <p className="mt-2 max-w-xl text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Pick a game cartridge below. Your best score in each mission combines into your
-                campus Overall Total!
-              </p>
-            </div>
+          {/* Top Institutional Strip */}
+          <div className="relative flex flex-wrap items-center justify-between gap-2 border-b-2 border-amar-gold/40 bg-amar-navy-deep/85 px-4 py-2">
+            <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-amar-gold">
+              <Terminal className="h-3.5 w-3.5" />
+              AMAR HEADQUARTERS // MISSION TERMINAL
+            </span>
+            <span className="font-arcade text-[9px] text-amar-green-bright">
+              3 CARTRIDGES ONLINE
+            </span>
           </div>
 
-          {/* Active Agent Terminal ID Card */}
-          <div className="w-full rounded-xl border-2 border-black bg-amber-50 p-4 shadow-brutal-sm dark:bg-zinc-950 lg:w-80 lg:shrink-0">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-arcade text-xs font-bold text-amber-700 dark:text-amber-400">
-                <UserCheck className="h-4 w-4" />
-                AGENT ID
-              </span>
-              {!isEditingName && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playClick();
-                    setDraftName(nickname);
-                    setIsEditingName(true);
-                  }}
-                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 rounded-lg border-2 border-black bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-zinc-950 shadow-brutal-sm transition hover:bg-emerald-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none dark:bg-zinc-900 dark:text-zinc-100"
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  EDIT
-                </button>
-              )}
+          {/* Main HQ Hero Content */}
+          <div className="relative flex flex-col justify-between gap-6 p-5 lg:flex-row lg:items-center lg:p-7">
+            <div className="flex items-start gap-4">
+              {/* Agent AMAR Standing Portrait */}
+              <div className="hidden h-24 w-24 shrink-0 overflow-hidden rounded-xl border-2 border-amar-gold bg-amar-navy-deep shadow-brutal sm:block">
+                <img
+                  src="/assets/characters/agent-amar.jpg"
+                  alt="Agent AMAR"
+                  className="pixel-art h-full w-full object-cover"
+                />
+              </div>
+
+              <div className="max-w-xl">
+                <div className="inline-flex items-center gap-1.5 rounded border border-amar-gold/60 bg-amar-navy-deep/90 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-amar-gold">
+                  <Shield className="h-3.5 w-3.5" />
+                  Malaysian Integrity &amp; Anti-Corruption Club
+                </div>
+                <h1 className="mt-2.5 font-heading text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                  Welcome to{' '}
+                  <span className="text-amar-gold">AMAR Integrity Arcade</span>
+                </h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-amar-silver/90">
+                  Select a mission cartridge below to test your reflexes, corridor vigilance, and
+                  ethical judgment. Your best scores combine on the campus leaderboard.
+                </p>
+              </div>
             </div>
 
-            {isEditingName ? (
-              <form onSubmit={handleNicknameSubmit} className="mt-3 flex flex-col gap-2">
-                <input
-                  type="text"
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  maxLength={16}
-                  placeholder="e.g. AuditorZero"
-                  aria-label="Edit your agent codename"
-                  className="min-h-[44px] w-full rounded-lg border-2 border-black bg-white px-3 py-2 font-mono text-sm font-bold text-zinc-950 outline-none dark:bg-zinc-900 dark:text-white"
-                />
-                <div className="flex items-center gap-2">
-                  <button
-                    type="submit"
-                    disabled={!draftName.trim()}
-                    className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-black bg-emerald-400 px-3 py-2 font-arcade text-xs font-bold text-zinc-950 shadow-brutal-sm transition hover:bg-emerald-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-40"
-                  >
-                    <Check className="h-4 w-4" />
-                    SAVE
-                  </button>
+            {/* Active Agent ID Card */}
+            <div className="w-full rounded-xl border-2 border-amar-gold/80 bg-amar-navy-deep/95 p-4 shadow-brutal lg:w-80 lg:shrink-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-amar-gold">
+                  <UserCheck className="h-4 w-4" />
+                  Active Agent ID
+                </span>
+                {!isEditingName && (
                   <button
                     type="button"
                     onClick={() => {
                       playClick();
-                      setIsEditingName(false);
+                      setDraftName(nickname);
+                      setIsEditingName(true);
                     }}
-                    className="min-h-[44px] cursor-pointer rounded-lg border-2 border-black bg-white px-3 py-2 font-mono text-xs font-bold text-zinc-950 shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none dark:bg-zinc-900 dark:text-zinc-100"
+                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-amar-gold/50 bg-amar-navy px-2.5 py-1.5 font-mono text-xs font-bold text-amar-silver transition hover:bg-amar-gold hover:text-amar-navy"
                   >
-                    CANCEL
+                    <Edit3 className="h-3.5 w-3.5" />
+                    Edit
                   </button>
-                </div>
-              </form>
-            ) : (
-              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border-2 border-black bg-white px-3 py-2.5 dark:bg-zinc-900">
-                <span className="truncate font-mono text-base font-extrabold text-emerald-700 dark:text-emerald-400">
-                  {nickname}
-                </span>
-                {savedFlash && (
-                  <span className="inline-flex items-center gap-1 font-arcade text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    SAVED
-                  </span>
                 )}
               </div>
-            )}
+
+              {isEditingName ? (
+                <form onSubmit={handleNicknameSubmit} className="mt-3 flex flex-col gap-2">
+                  <input
+                    type="text"
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    maxLength={16}
+                    placeholder="e.g. AuditorZero"
+                    aria-label="Edit your agent codename"
+                    className="min-h-[44px] w-full rounded-lg border-2 border-amar-gold bg-amar-navy px-3 py-2 font-mono text-sm font-bold text-white outline-none"
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={!draftName.trim()}
+                      className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-2 font-heading text-xs font-bold uppercase text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light disabled:opacity-40"
+                    >
+                      <Check className="h-4 w-4" />
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setIsEditingName(false);
+                      }}
+                      className="min-h-[44px] cursor-pointer rounded-lg border border-amar-graphite bg-amar-navy px-3 py-2 font-mono text-xs font-bold text-amar-silver hover:bg-amar-graphite"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-amar-graphite bg-amar-navy px-3 py-2.5">
+                  <span className="truncate font-mono text-base font-bold text-amar-green-bright">
+                    {nickname}
+                  </span>
+                  {savedFlash && (
+                    <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-amar-gold">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Saved
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3 Game Cartridges / Case Files */}
-      <section aria-label="Arcade Missions">
+      {/* 3 Illustrated Game Cartridges */}
+      <section aria-label="Arcade Mission Cartridges">
+        <div className="mb-3.5 flex items-center justify-between gap-2">
+          <h2 className="font-heading text-sm font-bold uppercase tracking-widest text-amar-graphite dark:text-amar-gold">
+            Mission Cartridges
+          </h2>
+          <span className="font-mono text-xs font-semibold text-amar-graphite/80 dark:text-amar-silver/70">
+            Select a module to begin
+          </span>
+        </div>
+
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {CARTRIDGES.map((cart) => {
             const Icon = cart.icon;
             return (
               <motion.div
                 key={cart.id}
-                whileHover={{ y: -6, rotate: cart.tilt }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+                whileHover={{ y: -5, rotate: cart.tilt }}
+                whileTap={{ scale: 0.985 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 24 }}
                 className="h-full"
               >
                 <Link
                   href={cart.href}
                   onClick={() => playClick()}
-                  className={`arcade-scanlines group flex h-full flex-col justify-between overflow-hidden rounded-xl border-4 border-black bg-[#fdfbf4] shadow-brutal-lg transition-shadow dark:border-zinc-950 dark:bg-[#111827] ${cart.shadowHover}`}
+                  className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border-4 border-amar-navy bg-white shadow-brutal-lg transition-colors dark:border-amar-graphite dark:bg-amar-navy"
                 >
-                  {/* Cartridge Label Top Strip */}
                   <div>
-                    <div
-                      className={`flex items-center justify-between border-b-4 border-black px-4 py-2.5 ${cart.headerBg}`}
-                    >
-                      <span className="font-arcade text-xs font-bold">
-                        {cart.cartCode}
-                      </span>
-                      <span className="rounded border-2 border-black bg-white px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-zinc-950">
-                        {cart.badge}
+                    {/* Unique Illustrated Environment Artwork Banner */}
+                    <div className="relative h-36 w-full overflow-hidden border-b-4 border-amar-navy dark:border-amar-graphite">
+                      <img
+                        src={cart.coverImage}
+                        alt={`${cart.title} Environment`}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-amar-navy/90 via-amar-navy/30 to-transparent" />
+
+                      <div className="absolute left-3 top-2.5 flex items-center gap-1.5">
+                        <span className="rounded border border-black bg-amar-navy/95 px-2 py-0.5 font-arcade text-[9px] text-amar-gold">
+                          {cart.cartCode}
+                        </span>
+                        <span
+                          className={`rounded border border-black px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${cart.accentBg}`}
+                        >
+                          {cart.badge}
+                        </span>
+                      </div>
+
+                      {/* Featured Character Portrait Chip */}
+                      <div className="absolute bottom-2.5 right-3 h-12 w-12 overflow-hidden rounded-lg border-2 border-amar-gold bg-amar-navy shadow-brutal-sm">
+                        <img
+                          src={cart.portrait}
+                          alt={cart.portraitAlt}
+                          className="pixel-art h-full w-full object-cover"
+                        />
+                      </div>
+
+                      <span className="absolute bottom-2.5 left-3 font-mono text-[10px] font-bold uppercase tracking-wider text-amar-silver">
+                        {cart.difficulty}
                       </span>
                     </div>
 
+                    {/* Cartridge Body */}
                     <div className="p-5">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2.5">
                         <div
-                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border-2 border-black shadow-brutal-sm ${cart.headerBg}`}
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-black shadow-brutal-sm ${cart.accentBg}`}
                         >
-                          <Icon className="h-6 w-6" />
+                          <Icon className="h-4 w-4" />
                         </div>
-                        <div>
-                          <h2 className="font-arcade text-base font-bold leading-snug text-zinc-950 dark:text-white">
+                        <div className="min-w-0">
+                          <h3 className="truncate font-heading text-lg font-bold text-amar-navy dark:text-white">
                             {cart.title}
-                          </h2>
-                          <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                          </h3>
+                          <p className="truncate font-mono text-[11px] font-semibold text-amar-graphite dark:text-amar-gold">
                             {cart.subtitle}
                           </p>
                         </div>
                       </div>
 
-                      <p className="mt-4 text-sm font-medium leading-relaxed text-zinc-700 dark:text-zinc-300">
+                      <p className="mt-3 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/85">
                         {cart.description}
                       </p>
                     </div>
                   </div>
 
-                  {/* Cartridge Bottom Pressable CTA */}
-                  <div className="border-t-2 border-dashed border-zinc-300 p-4 dark:border-zinc-700">
+                  {/* Pressable Launch Button */}
+                  <div className="border-t-2 border-dashed border-slate-300 p-4 dark:border-amar-graphite">
                     <span
-                      className={`inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-lg border-2 border-black px-4 py-2.5 font-arcade text-xs font-bold uppercase shadow-brutal-sm transition group-active:translate-x-[2px] group-active:translate-y-[2px] group-active:shadow-none ${cart.ctaBg}`}
+                      className={`inline-flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-lg border-2 border-black px-4 py-2.5 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition group-active:translate-x-[2px] group-active:translate-y-[2px] group-active:shadow-none ${cart.ctaClass}`}
                     >
                       {cart.cta}
                       <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -377,18 +482,60 @@ export default function HubPage() {
         </div>
       </section>
 
-      {/* Bottom Leaderboard Bar */}
-      <section className="mt-auto flex flex-col items-start justify-between gap-4 rounded-xl border-4 border-black bg-amber-300 p-5 text-zinc-950 shadow-brutal sm:flex-row sm:items-center">
+      {/* AMAR Character Universe Strip */}
+      <section className="rounded-xl border-2 border-amar-navy bg-white p-4 shadow-brutal dark:border-amar-graphite dark:bg-amar-navy sm:p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-heading text-xs font-bold uppercase tracking-widest text-amar-graphite dark:text-amar-gold">
+            AMAR Universe Cast
+          </h2>
+          <span className="font-mono text-[11px] text-amar-graphite/75 dark:text-amar-silver/60">
+            Educational Club Characters
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {CAST.map((c) => (
+            <div
+              key={c.name}
+              className="flex items-center gap-2.5 rounded-lg border-2 border-amar-navy/20 bg-amar-silver/50 p-2 dark:border-amar-graphite dark:bg-amar-navy-deep"
+            >
+              <div
+                className={`h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 bg-amar-navy ${c.accent}`}
+              >
+                <img
+                  src={c.img}
+                  alt={c.name}
+                  className="pixel-art h-full w-full object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate font-heading text-xs font-bold text-amar-navy dark:text-white">
+                  {c.name}
+                </p>
+                <p className="truncate font-mono text-[10px] text-amar-graphite dark:text-amar-silver/70">
+                  {c.role}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Live Campus Leaderboard Bar with Integrity Guardian Emblem */}
+      <section className="mt-auto flex flex-col items-start justify-between gap-4 rounded-xl border-4 border-amar-navy bg-amar-gold p-4 text-amar-navy shadow-brutal sm:flex-row sm:items-center sm:p-5">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border-2 border-black bg-white shadow-brutal-sm">
-            <Trophy className="h-6 w-6 text-amber-600" />
+          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 border-amar-navy bg-amar-navy shadow-brutal-sm">
+            <img
+              src="/assets/characters/integrity-guardian.jpg"
+              alt="Integrity Guardian Emblem"
+              className="pixel-art h-full w-full object-cover"
+            />
           </div>
           <div>
-            <h2 className="font-arcade text-sm font-bold uppercase sm:text-base">
-              LIVE CAMPUS LEADERBOARD
+            <h2 className="font-heading text-base font-bold uppercase tracking-wide sm:text-lg">
+              Live Campus Leaderboard
             </h2>
-            <p className="font-mono text-xs font-bold text-zinc-800">
-              Combined Top 20 across Audit Run, Approve or Reject, and Integrity Swipe.
+            <p className="text-xs font-medium text-amar-navy/85 sm:text-sm">
+              Combined Top 20 rankings across Audit Run, Audit Doom, and Integrity Swipe.
             </p>
           </div>
         </div>
@@ -399,10 +546,10 @@ export default function HubPage() {
             playClick();
             setShowLeaderboard(true);
           }}
-          className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-zinc-950 px-5 py-2.5 font-arcade text-xs font-bold uppercase text-amber-300 shadow-brutal-sm transition hover:bg-zinc-800 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:w-auto"
+          className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-amar-navy px-5 py-2.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-gold shadow-brutal-sm transition hover:bg-amar-graphite active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:w-auto"
         >
           <Trophy className="h-4 w-4" />
-          VIEW RANKINGS
+          View Rankings
         </button>
       </section>
 
