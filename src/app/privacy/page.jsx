@@ -4,25 +4,115 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  CheckCircle2,
   Database,
+  Eye,
+  EyeOff,
   HardDrive,
   Lock,
   Mail,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
+import {
+  clearAllLocalData,
+  getHideOnLeaderboard,
+  getOrCreatePlayerToken,
+  getStoredNickname,
+  NICKNAME_EVENT,
+  PRIVACY_EVENT,
+  setHideOnLeaderboard,
+} from '@/lib/player';
 import { playClick } from '@/lib/sound';
 import { getStoredTheme, THEME_EVENT } from '@/lib/theme';
 
 export default function PrivacyPolicyPage() {
   const [theme, setTheme] = useState('dark');
+  const [nickname, setNickname] = useState('');
+  const [hideOnLb, setHideOnLb] = useState(false);
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
+  const [privacyNotice, setPrivacyNotice] = useState('');
+  const [clearedLocal, setClearedLocal] = useState(false);
 
   useEffect(() => {
     setTheme(getStoredTheme());
+    setNickname(getStoredNickname());
+    setHideOnLb(getHideOnLeaderboard());
+
     const handleThemeSync = (e) => setTheme(e.detail ?? getStoredTheme());
+    const handleNameSync = (e) => setNickname(e.detail ?? getStoredNickname());
+    const handlePrivacySync = (e) => setHideOnLb(Boolean(e.detail));
+
     window.addEventListener(THEME_EVENT, handleThemeSync);
-    return () => window.removeEventListener(THEME_EVENT, handleThemeSync);
+    window.addEventListener(NICKNAME_EVENT, handleNameSync);
+    window.addEventListener(PRIVACY_EVENT, handlePrivacySync);
+    return () => {
+      window.removeEventListener(THEME_EVENT, handleThemeSync);
+      window.removeEventListener(NICKNAME_EVENT, handleNameSync);
+      window.removeEventListener(PRIVACY_EVENT, handlePrivacySync);
+    };
   }, []);
+
+  const handleToggleLeaderboardVisibility = async () => {
+    playClick();
+    const nextHidden = !hideOnLb;
+    setSavingPrivacy(true);
+    setPrivacyNotice('');
+
+    // Immediately save local preference so future games respect it
+    setHideOnLeaderboard(nextHidden);
+    setHideOnLb(nextHidden);
+
+    if (nickname) {
+      try {
+        const res = await fetch('/api/leaderboard', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nickname,
+            ownerToken: getOrCreatePlayerToken(),
+            hidden: nextHidden,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setPrivacyNotice(
+            json?.error ||
+              'Local Private Mode updated. Note: existing scores from another browser require club admin removal.'
+          );
+        } else {
+          setPrivacyNotice(
+            nextHidden
+              ? `Private Mode ON — "${nickname}" is now hidden from the public leaderboard.`
+              : `Public Mode ON — "${nickname}" is visible on the public leaderboard.`
+          );
+        }
+      } catch {
+        setPrivacyNotice(
+          nextHidden
+            ? 'Private Mode ON locally — future scores will stay off the public leaderboard.'
+            : 'Public Mode ON locally.'
+        );
+      }
+    } else {
+      setPrivacyNotice(
+        nextHidden
+          ? 'Private Mode ON — your scores will stay private and will not appear on the public leaderboard.'
+          : 'Public Mode ON — future scores will sync to the Campus Leaderboard.'
+      );
+    }
+
+    setSavingPrivacy(false);
+  };
+
+  const handleClearLocal = () => {
+    playClick();
+    clearAllLocalData();
+    setNickname('');
+    setHideOnLb(false);
+    setClearedLocal(true);
+    setTimeout(() => setClearedLocal(false), 3000);
+  };
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -48,13 +138,13 @@ export default function PrivacyPolicyPage() {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded border border-amar-gold/60 bg-amar-navy-deep/90 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amar-gold">
                   <Lock className="h-3.5 w-3.5" />
-                  PRIVACY &amp; DATA POLICY
+                  PRIVACY &amp; DATA CONTROLS
                 </span>
                 <h1 className="mt-1.5 font-heading text-2xl font-bold tracking-tight text-white sm:text-3xl">
                   Privacy Policy
                 </h1>
                 <p className="mt-1 font-mono text-xs text-amar-silver/80">
-                  AMAR Integrity Arcade • Last Updated: 2026
+                  AMAR Integrity Arcade • Self-Service Player Privacy Controls
                 </p>
               </div>
             </div>
@@ -69,6 +159,52 @@ export default function PrivacyPolicyPage() {
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* Interactive Self-Service Leaderboard Visibility Control */}
+      <section className="rounded-xl border-2 border-amar-gold bg-white p-5 shadow-brutal dark:bg-amar-navy sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-amar-navy dark:text-amar-gold">
+              {hideOnLb ? (
+                <EyeOff className="h-5 w-5 text-amber-500" />
+              ) : (
+                <Eye className="h-5 w-5 text-amar-green dark:text-amar-gold" />
+              )}
+              Hide My Name on the Public Leaderboard
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
+              Prefer to play privately? Toggle <strong>Private Mode</strong> to immediately hide
+              your codename{nickname ? ` ("${nickname}")` : ''} from the public Top 20 leaderboard
+              and keep future game scores local to your device.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={savingPrivacy}
+            onClick={handleToggleLeaderboardVisibility}
+            className={`inline-flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black px-4 py-2.5 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50 ${
+              hideOnLb
+                ? 'bg-amber-400 text-amar-navy hover:bg-amber-300'
+                : 'bg-amar-green text-white hover:bg-emerald-600'
+            }`}
+          >
+            {hideOnLb ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {savingPrivacy
+              ? 'Updating...'
+              : hideOnLb
+                ? 'Private Mode: HIDDEN'
+                : 'Leaderboard: VISIBLE'}
+          </button>
+        </div>
+
+        {privacyNotice && (
+          <p className="mt-3 flex items-center gap-2 rounded-lg border border-amar-gold/50 bg-amber-50/80 px-3 py-2 font-mono text-xs font-semibold text-amar-navy dark:bg-amar-navy-deep dark:text-amar-gold">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-amar-green dark:text-amar-gold" />
+            {privacyNotice}
+          </p>
+        )}
       </section>
 
       {/* Core Commitment */}
@@ -97,70 +233,61 @@ export default function PrivacyPolicyPage() {
             2. Public Campus Leaderboard
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
-            When you finish a game, only your chosen <strong>Agent Codename</strong> (max 16
-            characters) and your highest numeric scores for <em>Audit Run</em>, <em>Audit Doom</em>,{' '}
-            <em>Integrity Swipe</em>, and <em>Whistleblower</em> are saved in our Turso / libSQL
-            database to display the public Top 20 Campus Leaderboard.
+            Unless Private Mode is enabled above, finishing a game stores only your chosen{' '}
+            <strong>Agent Codename</strong> (max 16 characters), your highest numeric scores, and an
+            anonymous browser ownership token (so only your browser can hide/unhide your entry).
           </p>
           <p className="mt-2.5 rounded-lg border border-amar-gold/50 bg-amber-50/70 p-2.5 font-mono text-xs text-amar-navy dark:bg-amar-navy-deep dark:text-amar-silver/85">
-            <strong>Tip:</strong> Please choose a fun alias or codename (e.g.,{' '}
-            <code>AuditorZero</code>) rather than your full legal name or student matric number.
+            <strong>Tip:</strong> Choose a fun alias (e.g., <code>AuditorZero</code>) rather than
+            your full legal name or student matric number.
           </p>
         </div>
 
-        <div className="rounded-xl border-2 border-amar-navy bg-white p-5 shadow-brutal dark:border-amar-graphite dark:bg-amar-navy">
-          <h2 className="flex items-center gap-2 font-heading text-base font-bold text-amar-navy dark:text-amar-gold">
-            <HardDrive className="h-5 w-5 text-amar-green dark:text-amar-gold" />
-            3. Local Browser Storage
-          </h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
-            Your browser&apos;s <code>localStorage</code> is used strictly on your own device to
-            remember:
-          </p>
-          <ul className="mt-2.5 list-disc space-y-1 pl-5 text-sm text-amar-graphite dark:text-amar-silver/85">
-            <li>Your active Agent Codename</li>
-            <li>Your Light / Dark theme preference</li>
-            <li>Your Sound / Mute toggle preference</li>
-          </ul>
-          <p className="mt-2.5 text-xs text-amar-graphite/80 dark:text-amar-silver/70">
-            This local data never leaves your device unless you submit a score to the leaderboard,
-            and you can clear it anytime via your browser settings.
-          </p>
+        <div className="flex flex-col justify-between rounded-xl border-2 border-amar-navy bg-white p-5 shadow-brutal dark:border-amar-graphite dark:bg-amar-navy">
+          <div>
+            <h2 className="flex items-center gap-2 font-heading text-base font-bold text-amar-navy dark:text-amar-gold">
+              <HardDrive className="h-5 w-5 text-amar-green dark:text-amar-gold" />
+              3. Local Browser Storage
+            </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
+              Your browser&apos;s <code>localStorage</code> is used strictly on your own device to
+              remember your Agent Codename, Light/Dark theme, sound mute toggle, and Private Mode
+              setting.
+            </p>
+          </div>
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={handleClearLocal}
+              className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg border-2 border-amar-navy bg-amar-silver/60 px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-rose-100 hover:text-rose-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver dark:hover:border-rose-400 dark:hover:text-rose-300"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {clearedLocal ? 'Local Data Cleared!' : 'Clear Local Browser Data'}
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* Hosting & Removal */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-xl border-2 border-amar-navy bg-white p-5 shadow-brutal dark:border-amar-graphite dark:bg-amar-navy">
-          <h2 className="flex items-center gap-2 font-heading text-base font-bold text-amar-navy dark:text-amar-gold">
-            <Trash2 className="h-5 w-5 text-amar-green dark:text-amar-gold" />
-            4. Leaderboard Removal Requests
-          </h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
-            Want your codename and scores removed from the public leaderboard? Contact the AMAR
-            Club committee or the project maintainer (<strong className="text-amar-navy dark:text-white">Jamal Gabriel</strong>)
-            with the exact codename you used and it will be deleted promptly.
-          </p>
-        </div>
-
-        <div className="rounded-xl border-2 border-amar-navy bg-white p-5 shadow-brutal dark:border-amar-graphite dark:bg-amar-navy">
-          <h2 className="flex items-center gap-2 font-heading text-base font-bold text-amar-navy dark:text-amar-gold">
-            <Mail className="h-5 w-5 text-amar-green dark:text-amar-gold" />
-            5. Hosting &amp; Open-Source Transparency
-          </h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
-            This web application is hosted on <strong>Vercel</strong> with database storage on{' '}
-            <strong>Turso</strong>. The full source code is publicly auditable under the{' '}
-            <Link
-              href="/about#license"
-              onClick={() => playClick()}
-              className="font-semibold text-amar-green underline hover:text-amar-navy dark:text-amar-gold dark:hover:text-white"
-            >
-              GNU General Public License v3.0 (GPL-3.0)
-            </Link>
-            .
-          </p>
-        </div>
+      {/* Open Source & Contact */}
+      <section className="rounded-xl border-2 border-amar-navy bg-white p-5 shadow-brutal dark:border-amar-graphite dark:bg-amar-navy">
+        <h2 className="flex items-center gap-2 font-heading text-base font-bold text-amar-navy dark:text-amar-gold">
+          <Mail className="h-5 w-5 text-amar-green dark:text-amar-gold" />
+          4. Hosting, Open-Source Transparency &amp; Support
+        </h2>
+        <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
+          This web application is hosted on <strong>Vercel</strong> with database storage on{' '}
+          <strong>Turso</strong>. The full source code is publicly auditable under the{' '}
+          <Link
+            href="/about#license"
+            onClick={() => playClick()}
+            className="font-semibold text-amar-green underline hover:text-amar-navy dark:text-amar-gold dark:hover:text-white"
+          >
+            GNU General Public License v3.0 (GPL-3.0)
+          </Link>
+          . If you switched devices or cleared your browser and need an older leaderboard entry
+          removed manually, simply reach out to the AMAR Club committee or maintainer{' '}
+          <strong className="text-amar-navy dark:text-white">Jamal Gabriel</strong>.
+        </p>
       </section>
     </main>
   );

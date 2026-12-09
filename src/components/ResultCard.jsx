@@ -4,8 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
-import { Award, CheckCircle2, Home, RotateCcw, Sparkles, Trophy } from 'lucide-react';
-import { getStoredNickname } from '@/lib/player';
+import { Award, CheckCircle2, EyeOff, Home, RotateCcw, Sparkles, Trophy } from 'lucide-react';
+import {
+  getHideOnLeaderboard,
+  getOrCreatePlayerToken,
+  getStoredNickname,
+} from '@/lib/player';
 import { playClick } from '@/lib/sound';
 import LeaderboardModal from './LeaderboardModal';
 
@@ -75,6 +79,11 @@ export default function ResultCard({
     if (submittedRef.current) return;
     submittedRef.current = true;
 
+    if (getHideOnLeaderboard()) {
+      setSyncStatus('private');
+      return;
+    }
+
     const postScore = async () => {
       setSyncStatus('saving');
       try {
@@ -85,6 +94,7 @@ export default function ResultCard({
             nickname: activeName,
             game: resolvedGameKey,
             score: Math.max(0, Math.floor(Number(score) || 0)),
+            ownerToken: getOrCreatePlayerToken(),
           }),
         });
         if (!res.ok) throw new Error('Failed to post score');
@@ -207,6 +217,12 @@ export default function ResultCard({
                   <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Score synced to Leaderboard
+                  </span>
+                )}
+                {syncStatus === 'private' && (
+                  <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                    <EyeOff className="h-3.5 w-3.5" />
+                    Private Mode — Name hidden from public leaderboard
                   </span>
                 )}
                 {syncStatus === 'error' && (

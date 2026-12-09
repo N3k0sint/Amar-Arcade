@@ -45,34 +45,35 @@ export async function GET() {
                (audit_run + approve_reject + integrity_swipe + whistleblower) AS total,
                updated_at
         FROM scores
+        WHERE COALESCE(hidden, 0) = 0
         ORDER BY total DESC, updated_at ASC
         LIMIT 20
       `),
       db.execute(`
         SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower, updated_at
         FROM scores
-        WHERE audit_run > 0
+        WHERE COALESCE(hidden, 0) = 0 AND audit_run > 0
         ORDER BY audit_run DESC, updated_at ASC
         LIMIT 20
       `),
       db.execute(`
         SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower, updated_at
         FROM scores
-        WHERE approve_reject > 0
+        WHERE COALESCE(hidden, 0) = 0 AND approve_reject > 0
         ORDER BY approve_reject DESC, updated_at ASC
         LIMIT 20
       `),
       db.execute(`
         SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower, updated_at
         FROM scores
-        WHERE integrity_swipe > 0
+        WHERE COALESCE(hidden, 0) = 0 AND integrity_swipe > 0
         ORDER BY integrity_swipe DESC, updated_at ASC
         LIMIT 20
       `),
       db.execute(`
         SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower, updated_at
         FROM scores
-        WHERE whistleblower > 0
+        WHERE COALESCE(hidden, 0) = 0 AND whistleblower > 0
         ORDER BY whistleblower DESC, updated_at ASC
         LIMIT 20
       `),
@@ -108,6 +109,7 @@ export async function POST(request) {
 
     const nickname = sanitizeNickname(body?.nickname);
     const game = String(body?.game ?? '').trim();
+    const ownerToken = String(body?.ownerToken ?? '').trim().slice(0, 64);
     const rawScore = Number(body?.score);
     const score = Number.isFinite(rawScore)
       ? Math.max(0, Math.min(MAX_SCORE, Math.floor(rawScore)))
@@ -142,16 +144,20 @@ export async function POST(request) {
 
     await db.execute({
       sql: `
-        INSERT INTO scores (nickname, ${game}, updated_at)
-        VALUES (?, ?, CURRENT_TIMESTAMP)
+        INSERT INTO scores (nickname, ${game}, owner_token, hidden, updated_at)
+        VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)
         ON CONFLICT(nickname) DO UPDATE SET
           ${game} = MAX(scores.${game}, excluded.${game}),
+          owner_token = CASE
+            WHEN COALESCE(scores.owner_token, '') = '' AND excluded.owner_token != '' THEN excluded.owner_token
+            ELSE scores.owner_token
+          END,
           updated_at = CASE
             WHEN excluded.${game} > scores.${game} THEN CURRENT_TIMESTAMP
             ELSE scores.updated_at
           END
       `,
-      args: [nickname, score],
+      args: [nickname, score, ownerToken],
     });
 
     const updatedRes = await db.execute({
@@ -172,6 +178,62 @@ export async function POST(request) {
     console.error('[POST /api/leaderboard] Error:', error);
     return NextResponse.json(
       { error: 'Failed to submit score.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request) {
+  try {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Invalid JSON request body.' },
+        { status: 400 }
+      );
+    }
+
+    const nickname = sanitizeNickname(body?.nickname);
+    const ownerToken = String(body?.ownerToken ?? '').trim().slice(0, 64);
+    const hidden = body?.hidden ? 1 : 0;
+
+    if (!nickname || !ownerToken) {
+      return NextResponse.json(
+        { error: 'Nickname and browser verification token are required.' },
+        { status: 400 }
+      );
+    }
+
+    const db = await getDb();
+    const existingRes = await db.execute({
+      sql: `SELECT owner_token FROM scores WHERE nickname = ?`,
+      args: [nickname],
+    });
+
+    if (existingRes.rows.length === 0) {
+      return NextResponse.json({ ok: true, hidden: Boolean(hidden), updated: false });
+    }
+
+    const storedToken = String(existingRes.rows[0].owner_token || '');
+    if (storedToken && storedToken !== ownerToken) {
+      return NextResponse.json(
+        { error: 'This codename was registered from a different browser session.' },
+        { status: 403 }
+      );
+    }
+
+    await db.execute({
+      sql: `UPDATE scores SET hidden = ?, owner_token = ? WHERE nickname = ?`,
+      args: [hidden, ownerToken, nickname],
+    });
+
+    return NextResponse.json({ ok: true, hidden: Boolean(hidden), updated: true });
+  } catch (error) {
+    console.error('[PATCH /api/leaderboard] Error:', error);
+    return NextResponse.json(
+      { error: 'Failed to update leaderboard visibility.' },
       { status: 500 }
     );
   }

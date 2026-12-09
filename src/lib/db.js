@@ -32,13 +32,17 @@ export async function getDb() {
           updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )
       `);
-      // Safely add whistleblower column to existing Turso / SQLite tables
-      try {
-        await db.execute(
-          `ALTER TABLE scores ADD COLUMN whistleblower INTEGER DEFAULT 0`
-        );
-      } catch {
-        // Column already exists
+      // Safely add whistleblower, hidden, and owner_token columns to existing Turso / SQLite tables
+      for (const colSql of [
+        `ALTER TABLE scores ADD COLUMN whistleblower INTEGER DEFAULT 0`,
+        `ALTER TABLE scores ADD COLUMN hidden INTEGER DEFAULT 0`,
+        `ALTER TABLE scores ADD COLUMN owner_token TEXT DEFAULT ''`,
+      ]) {
+        try {
+          await db.execute(colSql);
+        } catch {
+          // Column already exists
+        }
       }
     })().catch((err) => {
       initPromise = null;
