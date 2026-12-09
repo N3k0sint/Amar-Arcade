@@ -24,9 +24,9 @@ import {
 } from '@/lib/sound';
 import {
   createAuditDoomEngine,
+  KILLS_PER_WAVE,
   MAX_AMMO,
   MAX_HEARTS,
-  RUN_DURATION,
 } from './doomEngine';
 
 function getDoomRank(score) {
@@ -109,8 +109,9 @@ export default function AuditDoomPage() {
     score: 0,
     ammo: MAX_AMMO,
     hearts: MAX_HEARTS,
-    timeLeft: RUN_DURATION,
+    elapsedSec: 0,
     wave: 1,
+    bustedCount: 0,
     streak: 0,
     reloading: false,
     reloadProgress: 0,
@@ -257,8 +258,10 @@ export default function AuditDoomPage() {
         {showHowToPlay && (
           <ul className="space-y-1.5 border-t-2 border-amar-navy/20 bg-amar-silver/40 px-4 py-3 text-xs leading-relaxed text-amar-navy dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver sm:text-sm">
             <li>
-              • <strong>Aim &amp; Fire:</strong> Click or tap directly on <strong>Bribe Drones</strong> (+100),{' '}
-              <strong>Phantom Contractors</strong> (+150), and <strong>2-Hit Shady Bosses</strong> (+300).
+              • <strong>Combat Waves:</strong> No timer! Survive with 3 Integrity Hearts—every{' '}
+              <strong>{KILLS_PER_WAVE} busts</strong> advances the wave. Watch for the{' '}
+              <strong>Godfather Boss</strong> (Wave 3+, 2-Hit, +300) and the{' '}
+              <strong>Syndicate Mastermind</strong> (Wave 5+, 3-Hit, +500)!
             </li>
             <li>
               • <strong>Hold Fire:</strong> Do NOT shoot green-badged <strong>Whistleblowers</strong> or{' '}
@@ -266,7 +269,7 @@ export default function AuditDoomPage() {
             </li>
             <li>
               • <strong>Reload:</strong> Press <code className="font-mono">R</code>, Right-Click, or tap the{' '}
-              <strong>RELOAD</strong> button when your 6-shot clip runs dry. Survive 60s across 4 waves!
+              <strong>RELOAD</strong> button when your 6-shot clip runs dry.
             </li>
           </ul>
         )}
@@ -286,10 +289,13 @@ export default function AuditDoomPage() {
           <div className="flex min-w-0 items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
             <Crosshair className="h-4 w-4 shrink-0 text-amar-green-bright" />
             <span className="truncate text-amar-gold">
-              WAVE {hud.wave} / 4
+              WAVE {hud.wave}
             </span>
-            <span className="rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 text-[11px] font-bold text-white">
-              {hud.timeLeft}s
+            <span className="rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 text-[11px] font-bold text-amar-green-bright">
+              {hud.bustedCount} BUSTED
+            </span>
+            <span className="hidden rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 text-[11px] font-bold text-white sm:inline">
+              {hud.elapsedSec}s
             </span>
           </div>
 
@@ -349,14 +355,14 @@ export default function AuditDoomPage() {
                   </div>
                 </div>
                 <span className="inline-block rounded border border-black bg-amar-red px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
-                  FPS GALLERY SHOOTER • 60s • 4 WAVES
+                  ENDLESS WAVE COMBAT • 3 HEARTS
                 </span>
                 <h1 className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
                   Audit <span className="text-amar-gold">Doom</span>
                 </h1>
                 <p className="mt-1.5 text-xs leading-relaxed text-amar-graphite dark:text-amar-silver/90 sm:text-sm">
-                  Bust Bribe Drones (+100), Phantom Contractors (+150), and 2-hit Shady Bosses (+300).
-                  Hold fire on green-badged Whistleblowers!
+                  No timer—pure combat survival! Bust Drones (+100), Contractors (+150), Godfather
+                  Boss (W3+, +300), and Syndicate Mastermind (W5+, 3-Hit, +500). Hold fire on Allies!
                 </p>
                 <button
                   type="button"
@@ -485,7 +491,7 @@ export default function AuditDoomPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold">
           <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
             <Crosshair className="h-3.5 w-3.5" />
-            Drone +100 • Contractor +150 • Shady Boss (2-Hit) +300
+            Drone +100 • Contractor +150 • Godfather (W3+) +300 • Mastermind (W5+, 3-Hit) +500
           </span>
           <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
             <ShieldAlert className="h-3.5 w-3.5" />

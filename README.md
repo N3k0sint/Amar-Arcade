@@ -24,9 +24,9 @@ An illustrated 16-bit retro-arcade web game hub built for a Malaysian university
    - Leap over **Bribe Packets** and **Rigged Tender Lockboxes**, slide under hovering **Bribe Drones**, and collect **Verified Audit Dossiers** & **Integrity Stars** (+50 pts).
    - Delta-time HTML5 Canvas loop, progressive speed tiers every 10 seconds, keyboard controls (`Space` / `↑` / `↓`), mobile touch controls, and Fullscreen mode.
 
-2. **Audit Doom** (`/play/approve-reject`) — *60-Second 4-Wave First-Person Corridor Shooter*
+2. **Audit Doom** (`/play/approve-reject`) — *Endless Wave First-Person Corridor Shooter*
    - Defend **Sector 09 Audit Vault** with a first-person **AMAR Tactical Pistol** that smoothly slides and rotates to follow your mouse cursor or tap, firing emerald laser tracers from the barrel tip.
-   - Bust marching **Phantom Contractors** (+150 pts), swooping **Bribe Drones** (+100 pts), and the late-wave 2-hit **Syndicate Godfather Boss** (+300 pts, Wave 3+) while holding fire on walking **Whistleblowers & Interns** (-150 pts).
+   - No timer—pure 3-Heart combat survival! Every 10 busts advances the wave: fight **Bribe Drones** (+100 pts), marching **Phantom Contractors** (+150 pts), the **Godfather Boss** (Wave 3+, 2-Hit, +300 pts), and the **Syndicate Mastermind** (Wave 5+, 3-Hit, +500 pts) while holding fire on walking **Whistleblowers & Interns** (-150 pts).
    - Classic Doom-style bottom HUD with reactive Agent AMAR portrait, 6-shot ammo clip (`R` / right-click / Reload button), and 3 Integrity Hearts.
 
 3. **Integrity Swipe** (`/play/integrity-swipe`) — *Campus & Career Ethics Card Swiper*

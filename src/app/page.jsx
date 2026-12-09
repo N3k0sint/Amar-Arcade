@@ -51,11 +51,11 @@ const CARTRIDGES = [
     cartCode: 'CART-02',
     href: '/play/approve-reject',
     badge: 'COMBAT OPS',
-    difficulty: '60s 4-WAVE FPS',
+    difficulty: 'ENDLESS WAVE FPS',
     title: 'Audit Doom',
     subtitle: 'First-Person Corridor Shooter',
     description:
-      'Defend Sector 09 Audit Vault against Bribe Drones, Phantom Contractors, and 2-hit Shady Bosses—hold fire on Whistleblowers!',
+      'Endless wave combat in Sector 09 Audit Vault—bust Drones, Contractors, the Godfather Boss (W3+), and Syndicate Mastermind (W5+)!',
     cta: 'LOCK & LOAD',
     icon: Crosshair,
     coverImage: '/assets/environments/investigation-corridor.jpg',

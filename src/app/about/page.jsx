@@ -32,7 +32,7 @@ const GAMES = [
     href: '/play/approve-reject',
     icon: Crosshair,
     summary:
-      '60-second 4-wave first-person gallery shooter in Sector 09 Audit Vault. Track targets with an aim-following AMAR tactical sidearm, bust Bribe Drones, Phantom Contractors, and the late-wave Godfather Boss while protecting Whistleblowers.',
+      'Endless wave combat first-person gallery shooter in Sector 09 Audit Vault. Track targets with an aim-following AMAR tactical pistol, bust Bribe Drones, Phantom Contractors, the Godfather Boss (W3+), and the 3-hit Syndicate Mastermind (W5+) while protecting Whistleblowers.',
   },
   {
     code: 'CART-03',

@@ -1,6 +1,6 @@
 export const MAX_AMMO = 6;
 export const MAX_HEARTS = 3;
-export const RUN_DURATION = 60;
+export const KILLS_PER_WAVE = 10;
 export const RELOAD_DURATION = 0.6; // seconds
 
 // Relative spawn slot positions (0..1 of viewW and corridor floor height)
@@ -37,6 +37,9 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
       boss: '/assets/sprites/shady-boss.png?v=3',
       boss1: '/assets/sprites/boss-walk-1.png?v=2',
       boss2: '/assets/sprites/boss-walk-2.png?v=2',
+      mastermind: '/assets/sprites/mastermind-boss.png',
+      mastermind1: '/assets/sprites/mastermind-walk-1.png',
+      mastermind2: '/assets/sprites/mastermind-walk-2.png',
       civilian: '/assets/sprites/ally-intern.png',
       civilian1: '/assets/sprites/ally-walk-1.png?v=2',
       civilian2: '/assets/sprites/ally-walk-2.png?v=2',
@@ -62,7 +65,6 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
   const state = {
     status: 'idle',
     elapsed: 0,
-    timeLeft: RUN_DURATION,
     wave: 1,
     waveBannerTimer: 0,
     score: 0,
@@ -107,9 +109,9 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
 
   function syncHud(force = false) {
     const face = computeFaceState();
-    const secLeft = Math.ceil(Math.max(0, state.timeLeft));
+    const elapsedSec = Math.floor(Math.max(0, state.elapsed));
     const reloading = state.reloadTimer > 0;
-    const key = `${state.status}|${state.score}|${state.ammo}|${state.hearts}|${secLeft}|${state.wave}|${state.streak}|${reloading}|${face}`;
+    const key = `${state.status}|${state.score}|${state.ammo}|${state.hearts}|${elapsedSec}|${state.wave}|${state.bustedCount}|${state.streak}|${reloading}|${face}`;
     if (force || key !== lastHudKey) {
       lastHudKey = key;
       callbacks.onHudUpdate?.({
@@ -117,8 +119,9 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
         score: state.score,
         ammo: state.ammo,
         hearts: state.hearts,
-        timeLeft: secLeft,
+        elapsedSec,
         wave: state.wave,
+        bustedCount: state.bustedCount,
         streak: state.streak,
         reloading,
         reloadProgress: reloading ? 1 - state.reloadTimer / RELOAD_DURATION : 0,
@@ -193,7 +196,6 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
   function reset(nextStatus = 'running') {
     state.status = nextStatus;
     state.elapsed = 0;
-    state.timeLeft = RUN_DURATION;
     state.wave = 1;
     state.waveBannerTimer = nextStatus === 'running' ? 1.4 : 0;
     state.score = 0;
@@ -252,19 +254,29 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
     const slotIdx = available[Math.floor(Math.random() * available.length)];
     const slot = SLOT_FACTORS[slotIdx];
 
-    const hasActiveBoss = state.targets.some((t) => !t.isCivilian && t.kind === 'boss');
+    const hasActiveBoss = state.targets.some(
+      (t) => !t.isCivilian && (t.kind === 'boss' || t.kind === 'mastermind')
+    );
     const roll = Math.random();
     let kind = 'drone';
-    // Boss appears only in Wave 3+ (after 30s) and max 1 Boss on screen at a time
-    if (state.wave >= 3 && !hasActiveBoss && roll > 0.72) {
+    // Wave 5+: Syndicate Mastermind (3-hit Overlord) + Godfather Boss; Wave 3-4: Godfather Boss (max 1 boss at a time)
+    if (state.wave >= 5 && !hasActiveBoss && roll > 0.66) {
+      kind = 'mastermind';
+    } else if (state.wave >= 3 && !hasActiveBoss && roll > 0.72) {
       kind = 'boss';
     } else if (roll > 0.4) {
       kind = 'contractor';
     }
 
     const baseDuration =
-      kind === 'boss' ? 4.3 : kind === 'contractor' ? 3.5 : 3.1;
-    const waveMultiplier = Math.max(0.55, 1 - (state.wave - 1) * 0.13);
+      kind === 'mastermind'
+        ? 5.0
+        : kind === 'boss'
+          ? 4.3
+          : kind === 'contractor'
+            ? 3.5
+            : 3.1;
+    const waveMultiplier = Math.max(0.45, 1 - (state.wave - 1) * 0.09);
 
     const sx = viewW * slot.fx;
     const sy = viewH * slot.fy - (kind === 'drone' ? 42 : 0);
@@ -278,11 +290,11 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
       fy: slot.fy,
       x: sx,
       y: sy,
-      w: kind === 'boss' ? 92 : kind === 'contractor' ? 76 : 70,
-      h: kind === 'boss' ? 112 : kind === 'contractor' ? 104 : 62,
-      hp: kind === 'boss' ? 2 : 1,
-      maxHp: kind === 'boss' ? 2 : 1,
-      points: kind === 'boss' ? 300 : kind === 'contractor' ? 150 : 100,
+      w: kind === 'mastermind' ? 98 : kind === 'boss' ? 92 : kind === 'contractor' ? 76 : 70,
+      h: kind === 'mastermind' ? 122 : kind === 'boss' ? 112 : kind === 'contractor' ? 104 : 62,
+      hp: kind === 'mastermind' ? 3 : kind === 'boss' ? 2 : 1,
+      maxHp: kind === 'mastermind' ? 3 : kind === 'boss' ? 2 : 1,
+      points: kind === 'mastermind' ? 500 : kind === 'boss' ? 300 : kind === 'contractor' ? 150 : 100,
       progress: 0,
       duration: baseDuration * waveMultiplier,
       hitFlash: 0,
@@ -423,24 +435,42 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
             const streakBonus = state.streak >= 5 ? 50 : 0;
             const totalPts = t.points + streakBonus;
             state.score += totalPts;
+            const isBossTier = t.kind === 'boss' || t.kind === 'mastermind';
             spawnParticles(
               logicalX,
               logicalY,
-              t.kind === 'boss' ? '#fbbf24' : '#34d399',
-              16,
+              isBossTier ? '#fbbf24' : '#34d399',
+              isBossTier ? 22 : 16,
               210
             );
             addFloatingText(
-              streakBonus > 0 ? `+${totalPts} BUSTED!` : `+${totalPts}`,
+              t.kind === 'mastermind'
+                ? `+${totalPts} MASTERMIND!`
+                : streakBonus > 0
+                  ? `+${totalPts} BUSTED!`
+                  : `+${totalPts}`,
               logicalX,
               logicalY - 12,
-              t.kind === 'boss' ? '#fbbf24' : '#34d399',
-              t.kind === 'boss' ? 20 : 18
+              isBossTier ? '#fbbf24' : '#34d399',
+              t.kind === 'mastermind' ? 22 : t.kind === 'boss' ? 20 : 18
             );
             state.targets = state.targets.filter((item) => item.id !== t.id);
+
+            // Advance wave based on combat kills (10 kills per wave!)
+            const nextWave = Math.floor(state.bustedCount / KILLS_PER_WAVE) + 1;
+            if (nextWave > state.wave) {
+              state.wave = nextWave;
+              state.waveBannerTimer = 2.0;
+            }
           } else {
             spawnParticles(logicalX, logicalY, '#fbbf24', 10, 150);
-            addFloatingText('CRACK! 1/2', logicalX, logicalY - 14, '#fbbf24', 16);
+            addFloatingText(
+              `CRACK! ${t.hp}/${t.maxHp}`,
+              logicalX,
+              logicalY - 14,
+              '#fbbf24',
+              16
+            );
           }
         }
         break;
@@ -527,22 +557,11 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
     }
 
     state.elapsed += dt;
-    state.timeLeft = Math.max(0, RUN_DURATION - state.elapsed);
-    const nextWave = Math.min(4, Math.floor(state.elapsed / 15) + 1);
-    if (nextWave > state.wave) {
-      state.wave = nextWave;
-      state.waveBannerTimer = 1.6;
-    }
-
-    if (state.timeLeft <= 0) {
-      finishRun('time');
-      return;
-    }
 
     state.spawnTimer -= dt;
     if (state.spawnTimer <= 0) {
       spawnEnemy();
-      const waveInterval = Math.max(0.55, 1.35 - (state.wave - 1) * 0.22);
+      const waveInterval = Math.max(0.44, 1.32 - (state.wave - 1) * 0.14);
       state.spawnTimer = randRange(waveInterval * 0.75, waveInterval * 1.15);
     }
 
@@ -886,13 +905,20 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
         ? (stepToggle ? sprites.contractor1 : sprites.contractor2) || sprites.contractor
         : t.kind === 'boss'
           ? (stepToggle ? sprites.boss1 : sprites.boss2) || sprites.boss
-          : sprites[t.kind];
+          : t.kind === 'mastermind'
+            ? (stepToggle ? sprites.mastermind1 : sprites.mastermind2) || sprites.mastermind
+            : sprites[t.kind];
     if (customEnemyImg) {
       const aspect = customEnemyImg.naturalWidth / Math.max(1, customEnemyImg.naturalHeight);
       const lungeBoost = t.progress > 0.78 ? 1 + (t.progress - 0.78) * 0.35 : 1;
       const drawH =
-        (t.kind === 'drone' ? h * 1.14 : t.kind === 'boss' ? h * 1.3 : h * 1.2) *
-        lungeBoost;
+        (t.kind === 'drone'
+          ? h * 1.14
+          : t.kind === 'mastermind'
+            ? h * 1.36
+            : t.kind === 'boss'
+              ? h * 1.3
+              : h * 1.2) * lungeBoost;
       const drawW = drawH * aspect;
       const topY = Math.round(t.y - drawH / 2);
 
@@ -935,19 +961,27 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
       }
       ctx.restore();
 
-      if (t.kind === 'boss') {
-        const barW = Math.max(60, drawW * 0.78);
+      if (t.kind === 'boss' || t.kind === 'mastermind') {
+        const isMastermind = t.kind === 'mastermind';
+        const barW = Math.max(isMastermind ? 76 : 60, drawW * 0.82);
         const barX = t.x - barW / 2;
         const barY = topY - 18;
         ctx.fillStyle = '#050912';
         ctx.fillRect(barX - 2, barY - 2, barW + 4, 12);
-        ctx.fillStyle = t.hp === 2 ? '#D6AA42' : '#D6454C';
+        ctx.fillStyle =
+          t.hp === t.maxHp
+            ? isMastermind
+              ? '#D6454C'
+              : '#D6AA42'
+            : t.hp === 2
+              ? '#D6AA42'
+              : '#FB7185';
         ctx.fillRect(barX, barY, barW * (t.hp / t.maxHp), 8);
-        ctx.fillStyle = '#FDE68A';
+        ctx.fillStyle = isMastermind ? '#FCA5A5' : '#FDE68A';
         ctx.font = 'bold 9px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        ctx.fillText('BOSS', t.x, barY - 3);
+        ctx.fillText(isMastermind ? 'MASTERMIND' : 'GODFATHER', t.x, barY - 3);
       }
 
       ctx.restore();
@@ -1287,7 +1321,13 @@ export function createAuditDoomEngine(canvas, callbacks = {}) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(
-        state.wave === 4 ? 'FINAL WAVE! HOLD THE LINE!' : `WAVE ${state.wave} // ENGAGE!`,
+        state.wave === 3
+          ? 'WAVE 3 // GODFATHER INBOUND!'
+          : state.wave === 5
+            ? 'WAVE 5 // MASTERMIND ARRIVES!'
+            : state.wave > 5
+              ? `WAVE ${state.wave} // OVERDRIVE!`
+              : `WAVE ${state.wave} // ENGAGE!`,
         viewW / 2,
         38
       );
