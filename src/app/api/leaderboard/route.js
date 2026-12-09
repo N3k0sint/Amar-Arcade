@@ -11,6 +11,46 @@ const VALID_GAMES = new Set([
 ]);
 const MAX_SCORE = 50000;
 
+// Lightweight in-memory sliding-window rate limiter (per client IP) for write endpoints
+const RATE_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_POST = 20;
+const RATE_LIMIT_PATCH = 15;
+const rateBuckets = globalThis.__amarRateBuckets || new Map();
+if (process.env.NODE_ENV !== 'production') {
+  globalThis.__amarRateBuckets = rateBuckets;
+}
+
+function getClientIp(request) {
+  const fwd = request.headers.get('x-forwarded-for');
+  if (fwd) return fwd.split(',')[0].trim().slice(0, 64);
+  return request.headers.get('x-real-ip')?.trim().slice(0, 64) || 'unknown';
+}
+
+function checkRateLimit(request, bucketName, maxRequests) {
+  const now = Date.now();
+  const key = `${bucketName}:${getClientIp(request)}`;
+
+  // Prune stale buckets if map grows large
+  if (rateBuckets.size > 2000) {
+    for (const [k, timestamps] of rateBuckets.entries()) {
+      const fresh = timestamps.filter((t) => now - t < RATE_WINDOW_MS);
+      if (fresh.length === 0) rateBuckets.delete(k);
+      else rateBuckets.set(k, fresh);
+    }
+  }
+
+  const recent = (rateBuckets.get(key) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (recent.length >= maxRequests) {
+    const oldest = recent[0] || now;
+    const retryAfterSec = Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - oldest)) / 1000));
+    return { allowed: false, retryAfterSec };
+  }
+
+  recent.push(now);
+  rateBuckets.set(key, recent);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
 function sanitizeNickname(raw) {
   return String(raw ?? '')
     .replace(/[^\p{L}\p{N}_\- .]/gu, '')
@@ -97,6 +137,17 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    const rate = checkRateLimit(request, 'post', RATE_LIMIT_POST);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many score submissions. Please wait a moment and try again.' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(rate.retryAfterSec) },
+        }
+      );
+    }
+
     let body;
     try {
       body = await request.json();
@@ -185,6 +236,17 @@ export async function POST(request) {
 
 export async function PATCH(request) {
   try {
+    const rate = checkRateLimit(request, 'patch', RATE_LIMIT_PATCH);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many privacy updates. Please wait a moment and try again.' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(rate.retryAfterSec) },
+        }
+      );
+    }
+
     let body;
     try {
       body = await request.json();
