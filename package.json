@@ -9,10 +9,10 @@
     "start": "next start"
   },
   "dependencies": {
-    "@libsql/client": "latest",
+    "@libsql/client": "^0.18.0",
     "canvas-confetti": "^1.9.4",
     "framer-motion": "^15.0.2",
-    "lucide-react": "latest",
+    "lucide-react": "^1.89.0",
     "next": "^15.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
