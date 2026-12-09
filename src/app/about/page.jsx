@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Code2,
   Crosshair,
+  EyeOff,
   Footprints,
   Info,
   Layers,
@@ -41,6 +42,14 @@ const GAMES = [
     icon: Layers,
     summary:
       'Interactive ethics card swiper styled as Manila Case File Dossiers. Navigate 22 Malaysian university & early-career dilemmas while balancing Integrity, Budget, Reputation, and Popularity.',
+  },
+  {
+    code: 'CART-04',
+    title: 'Whistleblower',
+    href: '/play/whistleblower',
+    icon: EyeOff,
+    summary:
+      'GBA Pokémon / Metal Gear-inspired top-down stealth escape across 3 escalating 45-second floors. Dodge wall-blocked CCTV cones, pop the Tall File Stack disguise, jam Printers to lure bosses, and deliver the Secret Audit File to the MACC Drop-Box.',
   },
 ];
 
@@ -153,9 +162,9 @@ export default function AboutPage() {
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-amar-navy dark:text-amar-gold">
           <Sparkles className="h-5 w-5 text-amar-green dark:text-amar-gold" />
-          The 3 Mission Cartridges
+          The 4 Mission Cartridges
         </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {GAMES.map((game) => {
             const Icon = game.icon;
             return (

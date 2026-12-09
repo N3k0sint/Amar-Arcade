@@ -333,3 +333,54 @@ export function playDamage() {
     });
   });
 }
+
+export function playAlert() {
+  tryPlayCustomSfx('alert', () => {
+    // Classic Metal Gear-style sharp "!" exclamation alert sting
+    playTone({
+      frequency: 980,
+      endFrequency: 1480,
+      duration: 0.09,
+      type: 'sawtooth',
+      volume: 0.1,
+      delay: 0,
+    });
+    playTone({
+      frequency: 1320,
+      endFrequency: 880,
+      duration: 0.14,
+      type: 'square',
+      volume: 0.08,
+      delay: 0.07,
+    });
+  });
+}
+
+export function playPrinter() {
+  tryPlayCustomSfx('printer', () => {
+    // Rhythmic office printer jam beep-beep-beep
+    [740, 920, 740].forEach((freq, idx) => {
+      playTone({
+        frequency: freq,
+        duration: 0.06,
+        type: 'square',
+        volume: 0.06,
+        delay: idx * 0.08,
+      });
+    });
+  });
+}
+
+export function playDisguise() {
+  tryPlayCustomSfx('disguise', () => {
+    // Quick paper-stack disguise pop
+    playTone({
+      frequency: 280,
+      endFrequency: 520,
+      duration: 0.08,
+      type: 'triangle',
+      volume: 0.09,
+      delay: 0,
+    });
+  });
+}

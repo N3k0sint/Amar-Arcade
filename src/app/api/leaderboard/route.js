@@ -3,7 +3,12 @@ import { getDb } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
-const VALID_GAMES = new Set(['audit_run', 'approve_reject', 'integrity_swipe']);
+const VALID_GAMES = new Set([
+  'audit_run',
+  'approve_reject',
+  'integrity_swipe',
+  'whistleblower',
+]);
 const MAX_SCORE = 50000;
 
 function sanitizeNickname(raw) {
@@ -18,12 +23,14 @@ function mapRow(row) {
   const audit_run = Number(row.audit_run) || 0;
   const approve_reject = Number(row.approve_reject) || 0;
   const integrity_swipe = Number(row.integrity_swipe) || 0;
+  const whistleblower = Number(row.whistleblower) || 0;
   return {
     nickname: String(row.nickname),
     audit_run,
     approve_reject,
     integrity_swipe,
-    total: audit_run + approve_reject + integrity_swipe,
+    whistleblower,
+    total: audit_run + approve_reject + integrity_swipe + whistleblower,
     updated_at: row.updated_at ? String(row.updated_at) : null,
   };
 }
@@ -32,34 +39,41 @@ export async function GET() {
   try {
     const db = await getDb();
 
-    const [overallRes, auditRes, approveRes, swipeRes] = await Promise.all([
+    const [overallRes, auditRes, approveRes, swipeRes, whistleRes] = await Promise.all([
       db.execute(`
-        SELECT nickname, audit_run, approve_reject, integrity_swipe,
-               (audit_run + approve_reject + integrity_swipe) AS total,
+        SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower,
+               (audit_run + approve_reject + integrity_swipe + whistleblower) AS total,
                updated_at
         FROM scores
         ORDER BY total DESC, updated_at ASC
         LIMIT 20
       `),
       db.execute(`
-        SELECT nickname, audit_run, approve_reject, integrity_swipe, updated_at
+        SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower, updated_at
         FROM scores
         WHERE audit_run > 0
         ORDER BY audit_run DESC, updated_at ASC
         LIMIT 20
       `),
       db.execute(`
-        SELECT nickname, audit_run, approve_reject, integrity_swipe, updated_at
+        SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower, updated_at
         FROM scores
         WHERE approve_reject > 0
         ORDER BY approve_reject DESC, updated_at ASC
         LIMIT 20
       `),
       db.execute(`
-        SELECT nickname, audit_run, approve_reject, integrity_swipe, updated_at
+        SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower, updated_at
         FROM scores
         WHERE integrity_swipe > 0
         ORDER BY integrity_swipe DESC, updated_at ASC
+        LIMIT 20
+      `),
+      db.execute(`
+        SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower, updated_at
+        FROM scores
+        WHERE whistleblower > 0
+        ORDER BY whistleblower DESC, updated_at ASC
         LIMIT 20
       `),
     ]);
@@ -69,6 +83,7 @@ export async function GET() {
       audit_run: auditRes.rows.map(mapRow),
       approve_reject: approveRes.rows.map(mapRow),
       integrity_swipe: swipeRes.rows.map(mapRow),
+      whistleblower: whistleRes.rows.map(mapRow),
     });
   } catch (error) {
     console.error('[GET /api/leaderboard] Error:', error);
@@ -107,7 +122,10 @@ export async function POST(request) {
 
     if (!VALID_GAMES.has(game)) {
       return NextResponse.json(
-        { error: 'Invalid game key. Must be audit_run, approve_reject, or integrity_swipe.' },
+        {
+          error:
+            'Invalid game key. Must be audit_run, approve_reject, integrity_swipe, or whistleblower.',
+        },
         { status: 400 }
       );
     }
@@ -138,7 +156,7 @@ export async function POST(request) {
 
     const updatedRes = await db.execute({
       sql: `
-        SELECT nickname, audit_run, approve_reject, integrity_swipe, updated_at
+        SELECT nickname, audit_run, approve_reject, integrity_swipe, whistleblower, updated_at
         FROM scores
         WHERE nickname = ?
       `,

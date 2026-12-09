@@ -147,10 +147,10 @@ export default function Navbar() {
                   setEditing(true);
                 }}
                 title="Click to edit your agent codename"
-                className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border-2 border-amar-navy/30 bg-amar-silver/60 px-2.5 py-1.5 text-xs font-semibold text-amar-navy shadow-brutal-sm transition hover:border-amar-gold active:translate-x-[1px] active:translate-y-[1px] active:shadow-none dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver dark:hover:border-amar-gold sm:gap-2 sm:px-3 sm:text-sm"
+                className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-1 rounded-lg border-2 border-amar-navy/30 bg-amar-silver/60 px-2 py-1.5 text-xs font-semibold text-amar-navy shadow-brutal-sm transition hover:border-amar-gold active:translate-x-[1px] active:translate-y-[1px] active:shadow-none dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver dark:hover:border-amar-gold sm:gap-2 sm:px-3 sm:text-sm"
               >
                 <User className="h-3.5 w-3.5 shrink-0 text-amar-gold sm:h-4 sm:w-4" />
-                <span className={`${inGame ? 'max-w-[52px]' : 'max-w-[72px]'} truncate font-mono font-bold sm:max-w-[130px]`}>
+                <span className={`${inGame ? 'max-w-[42px]' : 'max-w-[72px]'} truncate font-mono font-bold sm:max-w-[130px]`}>
                   {nickname || 'Set Name'}
                 </span>
                 <Edit3 className="hidden h-3 w-3 opacity-60 sm:inline" />

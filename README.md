@@ -34,6 +34,11 @@ An illustrated 16-bit retro-arcade web game hub built for a Malaysian university
    - Navigate **22 relatable Malaysian university & early-career ethical dilemmas** while balancing **Integrity**, **Budget**, **Reputation**, and **Popularity** (starting at 50/100) via touch/mouse drag-and-tilt, choice buttons, or `←` / `→` keys.
    - +50 pts per day survived (+25 bonus while Integrity > 70). Game Over triggers if any bar hits 0.
 
+4. **Whistleblower** (`/play/whistleblower`) — *GBA Top-Down Stealth Escape*
+   - Metal Gear / Pokémon GBA-inspired top-down stealth escape across **3 escalating 45-second floors** (Club Treasury Room, Procurement Wing with Golden Keycard & Security Door, and Executive Penthouse with 360° CCTV & timed laser barrier).
+   - Features **wall-blocked raycasted vision cones**, a **0.4s `"!"` alert grace window** (duck back behind cover to trigger `"?"` Suspicious instead of losing a heart), a **1× Tall File Stack Disguise** (`[HIDE]` / `Space`), and interactive **Office Printer Distractions** (`[E]` or tap) that lure the nearest boss away for 3 seconds.
+   - Scoring: `+300` Level Clear + `Remaining Seconds × 10` + `+200` Ghost Bonus (0 alarms).
+
 ---
 
 ## Tech Stack

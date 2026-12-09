@@ -5,10 +5,11 @@ import { Award, Medal, RefreshCw, X } from 'lucide-react';
 import { playClick } from '@/lib/sound';
 
 const TABS = [
-  { id: 'overall', label: 'Overall Total', scoreKey: 'total' },
+  { id: 'overall', label: 'Overall', scoreKey: 'total' },
   { id: 'audit_run', label: 'Audit Run', scoreKey: 'audit_run' },
   { id: 'approve_reject', label: 'Audit Doom', scoreKey: 'approve_reject' },
-  { id: 'integrity_swipe', label: 'Integrity Swipe', scoreKey: 'integrity_swipe' },
+  { id: 'integrity_swipe', label: 'Swipe', scoreKey: 'integrity_swipe' },
+  { id: 'whistleblower', label: 'Whistleblower', scoreKey: 'whistleblower' },
 ];
 
 export default function LeaderboardModal({
@@ -23,6 +24,7 @@ export default function LeaderboardModal({
     audit_run: [],
     approve_reject: [],
     integrity_swipe: [],
+    whistleblower: [],
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +45,7 @@ export default function LeaderboardModal({
         audit_run: Array.isArray(json.audit_run) ? json.audit_run : [],
         approve_reject: Array.isArray(json.approve_reject) ? json.approve_reject : [],
         integrity_swipe: Array.isArray(json.integrity_swipe) ? json.integrity_swipe : [],
+        whistleblower: Array.isArray(json.whistleblower) ? json.whistleblower : [],
       });
     } catch {
       setError('Could not load leaderboard right now. Please try again.');
@@ -117,9 +120,9 @@ export default function LeaderboardModal({
           </div>
         </div>
 
-        {/* 4 Category Tabs */}
+        {/* 5 Category Tabs */}
         <div
-          className="grid grid-cols-2 gap-2 border-b-2 border-amar-navy/20 bg-amar-silver/70 p-2.5 dark:border-amar-graphite dark:bg-amar-navy-deep sm:grid-cols-4 sm:px-5"
+          className="grid grid-cols-2 gap-1.5 border-b-2 border-amar-navy/20 bg-amar-silver/70 p-2.5 dark:border-amar-graphite dark:bg-amar-navy-deep sm:grid-cols-5 sm:gap-2 sm:px-5"
           role="tablist"
           aria-label="Leaderboard categories"
         >
@@ -211,7 +214,7 @@ export default function LeaderboardModal({
                         </p>
                         {activeTab === 'overall' && (
                           <p className="truncate font-mono text-[11px] opacity-75">
-                            AR: {row.audit_run} • AD: {row.approve_reject} • IS: {row.integrity_swipe}
+                            AR: {row.audit_run} • AD: {row.approve_reject} • IS: {row.integrity_swipe} • WB: {row.whistleblower ?? 0}
                           </p>
                         )}
                       </div>

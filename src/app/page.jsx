@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Crosshair,
   Edit3,
+  EyeOff,
   Footprints,
   Layers,
   Shield,
@@ -85,6 +86,26 @@ const CARTRIDGES = [
     accentBg: 'bg-amar-gold text-amar-navy',
     ctaClass: 'bg-amar-gold text-amar-navy hover:bg-amar-gold-light',
     tilt: -1.0,
+  },
+  {
+    id: 'whistleblower',
+    cartCode: 'CART-04',
+    href: '/play/whistleblower',
+    badge: 'STEALTH OPS',
+    difficulty: 'GBA GRID ESCAPE',
+    title: 'Whistleblower',
+    subtitle: 'Stealth Ops // GBA Grid Escape',
+    description:
+      'Sneak past corrupt bosses & wall-clipped CCTV cones to drop the Secret Audit File into the MACC Drop-Box.',
+    cta: 'BEGIN STEALTH OPS',
+    icon: EyeOff,
+    coverImage: '/assets/environments/stealth-office.png',
+    portrait: '/assets/characters/whistleblower-agent.png',
+    portraitAlt: 'Agent Maya (Whistleblower)',
+    accentBorder: 'border-amar-green',
+    accentBg: 'bg-amar-green text-white',
+    ctaClass: 'bg-amar-gold text-amar-navy hover:bg-amar-gold-light',
+    tilt: 1.0,
   },
 ];
 
@@ -219,7 +240,7 @@ export default function HubPage() {
 
           <div className="p-5 sm:p-7">
             <p className="text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90 sm:text-base">
-              Welcome to Headquarters. Register your agent codename to unlock 3 Malaysian
+              Welcome to Headquarters. Register your agent codename to unlock 4 Malaysian
               integrity missions and compete on the live campus leaderboard.
             </p>
 
@@ -275,7 +296,7 @@ export default function HubPage() {
               AMAR HEADQUARTERS // MISSION TERMINAL
             </span>
             <span className="font-arcade text-[9px] text-amar-green-bright">
-              3 CARTRIDGES ONLINE
+              4 CARTRIDGES ONLINE
             </span>
           </div>
 
@@ -391,7 +412,7 @@ export default function HubPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {CARTRIDGES.map((cart) => {
             const Icon = cart.icon;
             return (

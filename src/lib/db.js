@@ -21,20 +21,29 @@ let initPromise = globalForDb.__amarLibsqlInitPromise || null;
 
 export async function getDb() {
   if (!initPromise) {
-    initPromise = db
-      .execute(`
+    initPromise = (async () => {
+      await db.execute(`
         CREATE TABLE IF NOT EXISTS scores (
           nickname TEXT PRIMARY KEY,
           audit_run INTEGER DEFAULT 0,
           approve_reject INTEGER DEFAULT 0,
           integrity_swipe INTEGER DEFAULT 0,
+          whistleblower INTEGER DEFAULT 0,
           updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )
-      `)
-      .catch((err) => {
-        initPromise = null;
-        throw err;
-      });
+      `);
+      // Safely add whistleblower column to existing Turso / SQLite tables
+      try {
+        await db.execute(
+          `ALTER TABLE scores ADD COLUMN whistleblower INTEGER DEFAULT 0`
+        );
+      } catch {
+        // Column already exists
+      }
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
 
     if (process.env.NODE_ENV !== 'production') {
       globalForDb.__amarLibsqlInitPromise = initPromise;
