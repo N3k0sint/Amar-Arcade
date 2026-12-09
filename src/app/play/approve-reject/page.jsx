@@ -329,8 +329,8 @@ export default function AuditDoomPage() {
 
           {/* Start Overlay when Idle */}
           {hud.status === 'idle' && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-amar-navy-deep/80 p-3 text-center sm:p-4">
-              <div className="arcade-scanlines max-w-md rounded-xl border-4 border-amar-navy bg-white p-4 text-amar-navy shadow-brutal-lg dark:border-amar-gold dark:bg-amar-navy dark:text-white sm:p-6">
+            <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-amar-navy-deep/80 p-3 text-center sm:p-4">
+              <div className="arcade-scanlines my-auto w-full max-w-md rounded-xl border-4 border-amar-navy bg-white p-4 text-amar-navy shadow-brutal-lg dark:border-amar-gold dark:bg-amar-navy dark:text-white sm:p-6">
                 <div className="mb-3 flex items-center justify-center gap-3">
                   <div className="h-12 w-12 overflow-hidden rounded-lg border-2 border-amar-green bg-amar-navy-deep shadow-brutal-sm">
                     <img
@@ -371,47 +371,48 @@ export default function AuditDoomPage() {
           )}
         </div>
 
-        {/* Classic Doom-Style Bottom Status Bar HUD */}
-        <div className="grid grid-cols-12 items-center gap-2 border-t-4 border-amar-gold/60 bg-amar-navy px-2.5 py-2.5 text-white sm:gap-3 sm:px-4 sm:py-3">
-          {/* Score & Streak */}
-          <div className="col-span-4 rounded-lg border-2 border-amar-graphite bg-amar-navy-deep px-2.5 py-1.5 sm:col-span-3">
-            <p className="font-mono text-[9px] font-bold uppercase text-amar-silver/70 sm:text-[10px]">
-              SCORE {hud.streak >= 3 ? `• ${hud.streak}×` : ''}
-            </p>
-            <p className="truncate font-mono text-lg font-bold text-amar-gold sm:text-2xl">
-              {hud.score.toLocaleString()}
-            </p>
-          </div>
+        {/* Structured Doom-Style Bottom Status Bar HUD (2 clean rows on mobile, 1 row on desktop) */}
+        <div className="flex flex-col gap-2 border-t-4 border-amar-gold/60 bg-amar-navy px-2.5 py-2.5 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
+          {/* Row 1 (Mobile) / Left+Center (Desktop): Score + Agent AMAR Portrait & Hearts */}
+          <div className="flex items-center justify-between gap-2.5 sm:flex-1 sm:justify-start sm:gap-4">
+            <div className="min-w-[104px] flex-1 rounded-lg border-2 border-amar-graphite bg-amar-navy-deep px-2.5 py-1.5 sm:max-w-[170px] sm:flex-initial">
+              <p className="font-mono text-[9px] font-bold uppercase text-amar-silver/70 sm:text-[10px]">
+                SCORE {hud.streak >= 3 ? `• ${hud.streak}×` : ''}
+              </p>
+              <p className="truncate font-mono text-lg font-bold text-amar-gold sm:text-2xl">
+                {hud.score.toLocaleString()}
+              </p>
+            </div>
 
-          {/* Center: Reactive Pixel-Art Auditor Face + Hearts */}
-          <div className="col-span-4 flex items-center justify-center gap-2 sm:col-span-4 sm:gap-3">
-            <AuditorFacePortrait face={hud.face} />
-            <div className="flex flex-col items-start">
-              <span className="font-mono text-[9px] font-bold uppercase text-amar-silver/70 sm:text-[10px]">
-                INTEGRITY
-              </span>
-              <div className="mt-1 flex items-center gap-1">
-                {Array.from({ length: MAX_HEARTS }).map((_, i) => (
-                  <Heart
-                    key={i}
-                    className={`h-4 w-4 sm:h-5 sm:w-5 ${
-                      i < hud.hearts
-                        ? 'fill-amar-red-bright text-amar-red-bright'
-                        : 'fill-amar-navy-deep text-amar-graphite'
-                    }`}
-                  />
-                ))}
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <AuditorFacePortrait face={hud.face} />
+              <div className="flex flex-col items-start">
+                <span className="font-mono text-[9px] font-bold uppercase text-amar-silver/70 sm:text-[10px]">
+                  INTEGRITY
+                </span>
+                <div className="mt-1 flex items-center gap-1">
+                  {Array.from({ length: MAX_HEARTS }).map((_, i) => (
+                    <Heart
+                      key={i}
+                      className={`h-4 w-4 sm:h-5 sm:w-5 ${
+                        i < hud.hearts
+                          ? 'fill-amar-red-bright text-amar-red-bright'
+                          : 'fill-amar-navy-deep text-amar-graphite'
+                      }`}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Right: Ammo Cells + Big Pressable RELOAD Button */}
-          <div className="col-span-4 flex flex-col items-end gap-1.5 sm:col-span-5 sm:flex-row sm:items-center sm:justify-end sm:gap-2.5">
-            <div className="hidden rounded-lg border-2 border-amar-graphite bg-amar-navy-deep px-2.5 py-1.5 sm:block">
-              <p className="font-mono text-[10px] font-bold uppercase text-amar-silver/70">
-                AMMO ({hud.ammo}/{MAX_AMMO})
+          {/* Row 2 (Mobile) / Right (Desktop): Visual Ammo Cells + Instant Responsive RELOAD Button */}
+          <div className="flex items-center justify-between gap-2 sm:shrink-0 sm:justify-end sm:gap-2.5">
+            <div className="flex items-center gap-2 rounded-lg border-2 border-amar-graphite bg-amar-navy-deep px-2.5 py-2 sm:flex-col sm:items-start sm:gap-1 sm:py-1.5">
+              <p className="font-mono text-[10px] font-bold uppercase text-amar-silver/75">
+                AMMO <span className="text-white">{hud.ammo}/{MAX_AMMO}</span>
               </p>
-              <div className="mt-1 flex items-center gap-1">
+              <div className="flex items-center gap-1">
                 {Array.from({ length: MAX_AMMO }).map((_, i) => (
                   <span
                     key={i}
@@ -425,12 +426,15 @@ export default function AuditDoomPage() {
 
             <button
               type="button"
+              onClick={handleReload}
               onPointerDown={(e) => {
-                e.preventDefault();
-                handleReload();
+                if (e.pointerType === 'touch') {
+                  e.preventDefault();
+                  handleReload();
+                }
               }}
               disabled={hud.status !== 'running' || hud.reloading || hud.ammo >= MAX_AMMO}
-              className={`inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-black px-2.5 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto sm:px-3.5 ${
+              className={`inline-flex min-h-[48px] flex-1 cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-55 sm:flex-initial sm:px-4 ${
                 hud.ammo === 0 && !hud.reloading
                   ? 'animate-pulse bg-amar-red text-white'
                   : hud.reloading
@@ -439,10 +443,8 @@ export default function AuditDoomPage() {
               }`}
             >
               <RotateCw className={`h-4 w-4 shrink-0 ${hud.reloading ? 'animate-spin' : ''}`} />
-              <span>
-                {hud.reloading
-                  ? 'Reloading...'
-                  : `Reload (${hud.ammo}/${MAX_AMMO})`}
+              <span className="whitespace-nowrap">
+                {hud.reloading ? 'Reloading...' : 'Reload'}
               </span>
             </button>
           </div>

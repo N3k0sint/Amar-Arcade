@@ -110,9 +110,6 @@ export default function AuditRunPage() {
         if (stageContainerRef.current?.requestFullscreen) {
           await stageContainerRef.current.requestFullscreen();
         }
-        if (window.screen?.orientation?.lock) {
-          await window.screen.orientation.lock('landscape').catch(() => {});
-        }
       } catch {
         // Fallback to CSS full-viewport overlay
       }
@@ -121,9 +118,6 @@ export default function AuditRunPage() {
       try {
         if (document.fullscreenElement && document.exitFullscreen) {
           await document.exitFullscreen();
-        }
-        if (window.screen?.orientation?.unlock) {
-          window.screen.orientation.unlock();
         }
       } catch {
         // Ignore

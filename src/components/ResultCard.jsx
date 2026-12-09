@@ -127,35 +127,35 @@ export default function ResultCard({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+        className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/80 p-3 sm:p-4"
         role="dialog"
         aria-modal="true"
         aria-labelledby="result-card-title"
       >
         <motion.div
-          initial={{ scale: 0.88, y: 20, opacity: 0 }}
+          initial={{ scale: 0.9, y: 16, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-          className="arcade-scanlines relative w-full max-w-md overflow-hidden rounded-xl border-4 border-black bg-[#fdfbf4] text-zinc-950 shadow-brutal-lg dark:border-emerald-400 dark:bg-[#111827] dark:text-zinc-100"
+          className="arcade-scanlines relative my-auto max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-xl border-4 border-black bg-[#fdfbf4] text-zinc-950 shadow-brutal-lg dark:border-emerald-400 dark:bg-[#111827] dark:text-zinc-100"
         >
           {/* Top chunky stripe */}
-          <div className="flex items-center justify-between gap-2 border-b-4 border-black bg-zinc-950 px-4 py-2.5 text-white dark:border-emerald-400/50">
-            <span className="inline-flex items-center gap-1.5 font-arcade text-[11px] uppercase tracking-wider text-emerald-400">
-              <Award className="h-4 w-4" />
-              {gameTitle}
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b-4 border-black bg-zinc-950 px-3.5 py-2 text-white dark:border-emerald-400/50 sm:px-4 sm:py-2.5">
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-arcade text-[10px] uppercase tracking-wider text-emerald-400 sm:text-[11px]">
+              <Award className="h-4 w-4 shrink-0" />
+              <span className="truncate">{gameTitle}</span>
             </span>
 
             {isNewRecord && (
-              <span className="inline-flex items-center gap-1 rounded border-2 border-black bg-amber-400 px-2 py-0.5 font-arcade text-[10px] font-bold text-zinc-950">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded border-2 border-black bg-amber-400 px-2 py-0.5 font-arcade text-[9px] font-bold text-zinc-950 sm:text-[10px]">
                 <Sparkles className="h-3 w-3" />
                 NEW BEST!
               </span>
             )}
           </div>
 
-          <div className="p-5 sm:p-6">
+          <div className="p-4 sm:p-6">
             <div className="text-center">
-              <div className="mx-auto mb-3 h-16 w-16 overflow-hidden rounded-xl border-2 border-amar-gold bg-amar-navy shadow-brutal-sm">
+              <div className="mx-auto mb-2 h-12 w-12 overflow-hidden rounded-xl border-2 border-amar-gold bg-amar-navy shadow-brutal-sm sm:mb-3 sm:h-16 sm:w-16">
                 <img
                   src="/assets/characters/integrity-guardian.jpg"
                   alt="Integrity Guardian Trophy"
@@ -163,41 +163,41 @@ export default function ResultCard({
                 />
               </div>
 
-              <p className="font-mono text-xs font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400 sm:text-xs">
                 AGENT:{' '}
                 <span className="text-zinc-950 dark:text-white">
                   {resolvedNickname || 'Guest Agent'}
                 </span>
               </p>
 
-              <div className="mt-3 flex items-center justify-center gap-2 text-amber-500 dark:text-amber-400">
-                <Trophy className="h-7 w-7" />
+              <div className="mt-2 flex items-center justify-center gap-2 text-amber-500 dark:text-amber-400 sm:mt-3">
+                <Trophy className="h-6 w-6 sm:h-7 sm:w-7" />
                 <span
                   id="result-card-title"
-                  className="font-arcade text-4xl font-bold tracking-tight"
+                  className="font-arcade text-3xl font-bold tracking-tight sm:text-4xl"
                 >
                   {Number(score).toLocaleString()}
                 </span>
               </div>
-              <p className="mt-1 font-mono text-[11px] font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+              <p className="mt-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400 sm:mt-1 sm:text-[11px]">
                 INTEGRITY SCORE
               </p>
 
               <div
-                className={`mt-4 rounded-xl border-2 border-black px-4 py-3 shadow-brutal-sm ${computedRank.accent}`}
+                className={`mt-3 rounded-xl border-2 border-black px-3.5 py-2.5 shadow-brutal-sm sm:mt-4 sm:px-4 sm:py-3 ${computedRank.accent}`}
               >
-                <p className="font-mono text-[10px] font-bold uppercase tracking-widest opacity-80">
+                <p className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80 sm:text-[10px]">
                   ASSIGNED RANK
                 </p>
-                <p className="mt-0.5 font-arcade text-base font-bold sm:text-lg">
+                <p className="mt-0.5 font-arcade text-sm font-bold sm:text-lg">
                   {displayRank}
                 </p>
-                <p className="mt-1 text-xs font-semibold opacity-90">
+                <p className="mt-0.5 text-[11px] font-semibold leading-snug opacity-90 sm:mt-1 sm:text-xs">
                   {subtitle || computedRank.tagline}
                 </p>
               </div>
 
-              <div className="mt-3 font-mono text-[11px] font-bold">
+              <div className="mt-2.5 font-mono text-[11px] font-bold sm:mt-3">
                 {syncStatus === 'saving' && (
                   <span className="text-zinc-500 dark:text-zinc-400">
                     Syncing score to AMAR Leaderboard...
@@ -218,16 +218,16 @@ export default function ResultCard({
             </div>
 
             {stats.length > 0 && (
-              <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-2.5">
                 {stats.map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-lg border-2 border-black bg-white px-3 py-2 text-center shadow-brutal-sm dark:bg-zinc-900"
+                    className="rounded-lg border-2 border-black bg-white px-2.5 py-1.5 text-center shadow-brutal-sm dark:bg-zinc-900 sm:px-3 sm:py-2"
                   >
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 sm:text-[10px]">
                       {stat.label}
                     </p>
-                    <p className="mt-0.5 font-mono text-sm font-extrabold text-zinc-950 dark:text-white">
+                    <p className="mt-0.5 font-mono text-xs font-extrabold text-zinc-950 dark:text-white sm:text-sm">
                       {stat.value}
                     </p>
                   </div>
@@ -235,18 +235,18 @@ export default function ResultCard({
               </div>
             )}
 
-            <div className="mt-5 flex flex-col gap-2.5">
-              <div className="flex flex-col gap-2.5 sm:flex-row">
+            <div className="mt-4 flex flex-col gap-2 sm:mt-5 sm:gap-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     playClick();
                     onPlayAgain?.();
                   }}
-                  className="inline-flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-emerald-400 px-4 py-2.5 font-arcade text-xs font-bold text-zinc-950 shadow-brutal-sm transition hover:bg-emerald-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                  className="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-black bg-emerald-400 px-3 py-2 font-arcade text-[10px] font-bold text-zinc-950 shadow-brutal-sm transition hover:bg-emerald-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:min-h-[48px] sm:gap-2 sm:px-4 sm:text-xs"
                 >
-                  <RotateCcw className="h-4 w-4" />
-                  PLAY AGAIN
+                  <RotateCcw className="h-4 w-4 shrink-0" />
+                  <span>PLAY AGAIN</span>
                 </button>
                 <button
                   type="button"
@@ -254,17 +254,17 @@ export default function ResultCard({
                     playClick();
                     setShowLeaderboard(true);
                   }}
-                  className="inline-flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-amber-400 px-4 py-2.5 font-arcade text-xs font-bold text-zinc-950 shadow-brutal-sm transition hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                  className="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-black bg-amber-400 px-3 py-2 font-arcade text-[10px] font-bold text-zinc-950 shadow-brutal-sm transition hover:bg-amber-300 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:min-h-[48px] sm:gap-2 sm:px-4 sm:text-xs"
                 >
-                  <Trophy className="h-4 w-4" />
-                  LEADERBOARD
+                  <Trophy className="h-4 w-4 shrink-0" />
+                  <span>RANKS</span>
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={handleBack}
-                className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-white px-4 py-2.5 font-mono text-xs font-bold uppercase text-zinc-950 shadow-brutal-sm transition hover:bg-zinc-200 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-black bg-white px-4 py-2 font-mono text-xs font-bold uppercase text-zinc-950 shadow-brutal-sm transition hover:bg-zinc-200 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 sm:min-h-[46px]"
               >
                 <Home className="h-4 w-4" />
                 Back to HQ
