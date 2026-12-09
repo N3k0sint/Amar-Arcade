@@ -4,7 +4,7 @@ An illustrated 16-bit retro-arcade web game hub built for a Malaysian university
 
 - **Live Demo:** [https://amar-arcade.vercel.app](https://amar-arcade.vercel.app)
 - **Developer:** Jamal Gabriel
-- **License:** [MIT License](./LICENSE)
+- **License:** [GNU General Public License v3.0 (GPL-3.0)](./LICENSE)
 
 ---
 
@@ -138,7 +138,8 @@ public/
 
 src/
 ├── app/
-│   ├── about/page.jsx                # About, mission, 4 cartridges, 8-character cast & MIT License
+│   ├── about/page.jsx                # About, mission, 4 cartridges, 8-character cast & GPL-3.0 License
+│   ├── privacy/page.jsx              # Privacy Policy & data-minimization disclosure (PDPA-aligned)
 │   ├── api/leaderboard/route.js      # GET top 20 (5 tabs) & POST high-score upsert
 │   ├── play/
 │   │   ├── audit-run/                # Game 1: Endless runner + gameEngine.js
@@ -150,7 +151,7 @@ src/
 │   ├── layout.jsx                    # Root layout with Navbar, Footer, fonts & theme init
 │   └── page.jsx                      # Codename Gate + AMAR HQ Hub (4 Cartridges + 8 Cast)
 ├── components/
-│   ├── Footer.jsx                    # Institutional footer with About & MIT License links
+│   ├── Footer.jsx                    # Institutional footer with About, Privacy & GPL-3.0 links
 │   ├── LeaderboardModal.jsx          # 5-tab live leaderboard (Overall + 4 games)
 │   ├── Navbar.jsx                    # Brand crest, codename editor, leaderboard, theme & mute
 │   └── ResultCard.jsx                # End-game modal with confetti & auto leaderboard POST
@@ -212,5 +213,5 @@ src/
 
 ## License & Credits
 
-Designed & developed by **Jamal Gabriel** as an educational anti-corruption & integrity club project.  
-Licensed under the **[MIT License](./LICENSE)**.
+Designed & developed by **Jamal Gabriel** (`Copyright © 2026 Jamal Gabriel`) as an educational anti-corruption & integrity club project.  
+Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](./LICENSE)**.

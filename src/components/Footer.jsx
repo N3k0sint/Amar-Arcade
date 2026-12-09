@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Info, Scale, Shield } from 'lucide-react';
+import { Info, Lock, Scale, Shield } from 'lucide-react';
 import { playClick } from '@/lib/sound';
 import { getStoredTheme, THEME_EVENT } from '@/lib/theme';
 
@@ -57,12 +57,20 @@ export default function Footer() {
             About
           </Link>
           <Link
+            href="/privacy"
+            onClick={() => playClick()}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border-2 border-amar-navy/25 bg-amar-silver/50 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-amar-navy transition hover:border-amar-gold hover:bg-amar-gold/20 dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver dark:hover:border-amar-gold dark:hover:text-amar-gold"
+          >
+            <Lock className="h-3.5 w-3.5 text-amar-green dark:text-amar-gold" />
+            Privacy
+          </Link>
+          <Link
             href="/about#license"
             onClick={() => playClick()}
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border-2 border-amar-navy/25 bg-amar-silver/50 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-amar-navy transition hover:border-amar-gold hover:bg-amar-gold/20 dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver dark:hover:border-amar-gold dark:hover:text-amar-gold"
           >
             <Scale className="h-3.5 w-3.5 text-amar-green dark:text-amar-gold" />
-            MIT License
+            GPL-3.0
           </Link>
         </div>
       </div>

@@ -296,13 +296,22 @@ export default function AboutPage() {
         <div className="rounded-xl border-2 border-amar-navy bg-white p-5 shadow-brutal dark:border-amar-graphite dark:bg-amar-navy">
           <h2 className="flex items-center gap-2 font-heading text-base font-bold text-amar-navy dark:text-amar-gold">
             <Scale className="h-5 w-5 text-amar-green dark:text-amar-gold" />
-            Open-Source License (MIT)
+            Open-Source License (GNU GPLv3)
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
-            Released under the <strong>MIT License</strong> — Copyright © 2026{' '}
+            Released under the <strong>GNU General Public License v3.0 (GPL-3.0)</strong> —
+            Copyright © 2026{' '}
             <strong className="text-amar-navy dark:text-white">Jamal Gabriel</strong>. Student clubs
-            and educators are welcome to use, modify, and share this project for anti-corruption
-            awareness while retaining attribution.
+            and educators are welcome to learn from, modify, and share this project under the same
+            open-source license while retaining attribution. See also our{' '}
+            <Link
+              href="/privacy"
+              onClick={() => playClick()}
+              className="font-semibold text-amar-green underline hover:text-amar-navy dark:text-amar-gold dark:hover:text-white"
+            >
+              Privacy Policy
+            </Link>
+            .
           </p>
         </div>
       </section>
