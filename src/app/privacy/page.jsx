@@ -211,17 +211,19 @@ export default function PrivacyPolicyPage() {
       <section className="rounded-xl border-2 border-amar-navy bg-white p-5 shadow-brutal dark:border-amar-graphite dark:bg-amar-navy sm:p-6">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-amar-navy dark:text-amar-gold">
           <ShieldCheck className="h-5 w-5 text-amar-green dark:text-amar-gold" />
-          1. Zero Personal Data Collection
+          1. Minimal Data Collection (No Personal Information)
         </h2>
         <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90 sm:text-base">
           <strong>AMAR Integrity Arcade</strong> is a non-commercial educational web game hub built
-          for university anti-corruption awareness. We follow strict data-minimization principles in
-          alignment with Malaysia&apos;s Personal Data Protection Act (PDPA):
+          for university anti-corruption awareness. We collect only the bare minimum needed for the
+          optional campus leaderboard, following Malaysia&apos;s Personal Data Protection Act (PDPA)
+          data-minimization principles:
         </p>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-amar-graphite dark:text-amar-silver/85">
-          <li>We do <strong>not</strong> require user accounts, emails, phone numbers, passwords, or student IDs.</li>
+          <li>We do <strong>not</strong> require user accounts, real names, emails, phone numbers, passwords, or student IDs.</li>
           <li>We do <strong>not</strong> run advertising networks, behavioral trackers, or third-party tracking cookies.</li>
           <li>We do <strong>not</strong> collect precise geolocation, camera, or microphone data.</li>
+          <li>Standard request IP addresses are only inspected transiently in memory for API rate-limiting and are never saved to our database.</li>
         </ul>
       </section>
 
