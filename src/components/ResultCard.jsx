@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
-import { Award, CheckCircle2, EyeOff, Home, RotateCcw, Sparkles, Trophy } from 'lucide-react';
+import { Award, CheckCircle2, EyeOff, Home, Lightbulb, RotateCcw, Sparkles, Trophy } from 'lucide-react';
+import { getIntegrityFact } from '@/lib/integrityFacts';
 import {
   getHideOnLeaderboard,
   getOrCreatePlayerToken,
@@ -64,14 +65,18 @@ export default function ResultCard({
   const [syncStatus, setSyncStatus] = useState('idle');
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [intelFact, setIntelFact] = useState(null);
 
   useEffect(() => {
     if (!isOpen) {
       submittedRef.current = false;
       setSyncStatus('idle');
       setIsNewRecord(false);
+      setIntelFact(null);
       return;
     }
+
+    setIntelFact(getIntegrityFact(resolvedGameKey));
 
     const activeName = (propNickname || getStoredNickname() || 'Guest Agent').slice(0, 16);
     setResolvedNickname(activeName);
@@ -248,6 +253,21 @@ export default function ResultCard({
                     </p>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {intelFact && (
+              <div className="mt-3 rounded-lg border-2 border-amar-gold/70 bg-amber-50/90 p-2.5 text-left dark:border-amar-gold/50 dark:bg-amar-navy-deep/90 sm:mt-4 sm:p-3">
+                <div className="flex items-center gap-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-800 dark:text-amar-gold sm:text-[10px]">
+                  <Lightbulb className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amar-gold" />
+                  <span>INTEGRITY INTEL</span>
+                  <span className="ml-auto rounded border border-amar-gold/50 bg-white/80 px-1.5 py-0.5 text-[8px] text-amar-navy dark:bg-amar-navy dark:text-amar-silver sm:text-[9px]">
+                    {intelFact.tag}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] font-medium leading-snug text-zinc-800 dark:text-amar-silver/90 sm:text-xs">
+                  {intelFact.text}
+                </p>
               </div>
             )}
 
