@@ -354,8 +354,9 @@ export default function HubPage() {
                   <span className="text-amar-gold">AMAR Integrity Arcade</span>
                 </h1>
                 <p className="mt-1.5 text-sm leading-relaxed text-amar-silver/90">
-                  Select a mission cartridge below to test your reflexes, corridor vigilance, and
-                  ethical judgment. Your best scores combine on the campus leaderboard.
+                  Select a mission cartridge below to test your reflexes, corridor vigilance,
+                  ethical judgment, and stealth tactics. Your best scores across all 4 games
+                  combine on the campus leaderboard.
                 </p>
               </div>
             </div>
