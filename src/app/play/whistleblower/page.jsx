@@ -561,7 +561,7 @@ export default function WhistleblowerPage() {
           <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-30 flex items-end justify-between gap-2">
             {/* Larger Translucent Floating D-Pad (Bottom-Left) for effortless thumb play */}
             <div
-              className="pointer-events-auto grid shrink-0 grid-cols-3 gap-1.5"
+              className="pointer-events-auto grid shrink-0 grid-cols-3 gap-2"
               aria-label="Directional pad"
             >
               <div />
@@ -572,9 +572,9 @@ export default function WhistleblowerPage() {
                 onPointerLeave={handleDpadUp}
                 onPointerCancel={handleDpadUp}
                 aria-label="Move up"
-                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+                className="flex h-14 w-14 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
               >
-                <ArrowUp className="h-5 w-5" />
+                <ArrowUp className="h-6 w-6" />
               </button>
               <div />
               <button
@@ -584,9 +584,9 @@ export default function WhistleblowerPage() {
                 onPointerLeave={handleDpadUp}
                 onPointerCancel={handleDpadUp}
                 aria-label="Move left"
-                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+                className="flex h-14 w-14 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-6 w-6" />
               </button>
               <button
                 type="button"
@@ -595,9 +595,9 @@ export default function WhistleblowerPage() {
                 onPointerLeave={handleDpadUp}
                 onPointerCancel={handleDpadUp}
                 aria-label="Move down"
-                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+                className="flex h-14 w-14 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
               >
-                <ArrowDown className="h-5 w-5" />
+                <ArrowDown className="h-6 w-6" />
               </button>
               <button
                 type="button"
@@ -606,9 +606,9 @@ export default function WhistleblowerPage() {
                 onPointerLeave={handleDpadUp}
                 onPointerCancel={handleDpadUp}
                 aria-label="Move right"
-                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+                className="flex h-14 w-14 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
               >
-                <ArrowRight className="h-5 w-5" />
+                <ArrowRight className="h-6 w-6" />
               </button>
             </div>
 
