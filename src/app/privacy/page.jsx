@@ -35,6 +35,8 @@ export default function PrivacyPolicyPage() {
   const [privacyNotice, setPrivacyNotice] = useState('');
   const [clearedLocal, setClearedLocal] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [alsoDeleteFromLb, setAlsoDeleteFromLb] = useState(true);
+  const [clearingData, setClearingData] = useState(false);
 
   useEffect(() => {
     setTheme(getStoredTheme());
@@ -82,6 +84,12 @@ export default function PrivacyPolicyPage() {
             json?.error ||
               'Local Private Mode updated. Note: existing scores from another browser require club admin removal.'
           );
+        } else if (!json.updated) {
+          setPrivacyNotice(
+            nextHidden
+              ? `Private Mode ON — no existing leaderboard entry found for "${nickname}"; future scores will stay private.`
+              : `Public Mode ON — future scores for "${nickname}" will appear on the leaderboard.`
+          );
         } else {
           setPrivacyNotice(
             nextHidden
@@ -107,14 +115,42 @@ export default function PrivacyPolicyPage() {
     setSavingPrivacy(false);
   };
 
-  const handleConfirmClearLocal = () => {
+  const handleConfirmClearLocal = async () => {
     playClick();
+    setClearingData(true);
+    let deletedServer = false;
+
+    if (alsoDeleteFromLb && nickname) {
+      try {
+        const res = await fetch('/api/leaderboard', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nickname,
+            ownerToken: getOrCreatePlayerToken(),
+          }),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          deletedServer = Boolean(json.deleted);
+        }
+      } catch {
+        // Proceed with local clear even if offline
+      }
+    }
+
     clearAllLocalData();
     setNickname('');
     setHideOnLb(false);
+    setClearingData(false);
     setShowClearConfirm(false);
     setClearedLocal(true);
-    setTimeout(() => setClearedLocal(false), 3000);
+    setPrivacyNotice(
+      deletedServer
+        ? 'Local browser data and your public leaderboard entry have been deleted.'
+        : 'Local browser data cleared.'
+    );
+    setTimeout(() => setClearedLocal(false), 3500);
   };
 
   return (
@@ -329,26 +365,41 @@ export default function PrivacyPolicyPage() {
             </div>
             <p className="mt-2.5 text-xs leading-relaxed text-amar-graphite dark:text-amar-silver/90 sm:text-sm">
               This will erase your saved <strong>Agent Codename</strong>, theme/sound preferences,
-              and your <strong>local ownership token</strong> (needed to hide or unhide existing
-              leaderboard scores from this browser).
+              and local browser token.
             </p>
+            {nickname && (
+              <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-lg border border-amar-gold/50 bg-amber-50/80 p-2.5 text-xs font-medium text-amar-navy dark:bg-amar-navy-deep dark:text-amar-silver">
+                <input
+                  type="checkbox"
+                  checked={alsoDeleteFromLb}
+                  onChange={(e) => setAlsoDeleteFromLb(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-amar-red"
+                />
+                <span>
+                  Also permanently delete <strong>&ldquo;{nickname}&rdquo;</strong> and its scores
+                  from the public Campus Leaderboard.
+                </span>
+              </label>
+            )}
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
+                disabled={clearingData}
                 onClick={() => {
                   playClick();
                   setShowClearConfirm(false);
                 }}
-                className="min-h-[44px] cursor-pointer rounded-lg border-2 border-amar-navy bg-amar-silver/60 px-3 py-2 font-heading text-xs font-bold uppercase text-amar-navy shadow-brutal-sm transition hover:bg-amar-silver dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver"
+                className="min-h-[44px] cursor-pointer rounded-lg border-2 border-amar-navy bg-amar-silver/60 px-3 py-2 font-heading text-xs font-bold uppercase text-amar-navy shadow-brutal-sm transition hover:bg-amar-silver disabled:opacity-50 dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver"
               >
                 Cancel
               </button>
               <button
                 type="button"
+                disabled={clearingData}
                 onClick={handleConfirmClearLocal}
-                className="min-h-[44px] cursor-pointer rounded-lg border-2 border-black bg-amar-red px-3 py-2 font-heading text-xs font-bold uppercase text-white shadow-brutal-sm transition hover:bg-amar-red-bright active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                className="min-h-[44px] cursor-pointer rounded-lg border-2 border-black bg-amar-red px-3 py-2 font-heading text-xs font-bold uppercase text-white shadow-brutal-sm transition hover:bg-amar-red-bright active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50"
               >
-                Yes, Clear Data
+                {clearingData ? 'Clearing...' : 'Yes, Clear Data'}
               </button>
             </div>
           </div>

@@ -43,10 +43,11 @@ function isAllowedOrigin(request) {
   const origin = request.headers.get('origin');
   if (!origin) return true; // Same-origin non-CORS or server calls
   const host = request.headers.get('host');
-  if (!host) return false;
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  if (!host && !forwardedHost) return true;
   try {
     const parsed = new URL(origin);
-    return parsed.host === host;
+    return parsed.host === host || (Boolean(forwardedHost) && parsed.host === forwardedHost);
   } catch {
     return false;
   }
@@ -152,13 +153,20 @@ export async function GET() {
       `),
     ]);
 
-    return NextResponse.json({
-      overall: overallRes.rows.map(mapRow),
-      audit_run: auditRes.rows.map(mapRow),
-      approve_reject: approveRes.rows.map(mapRow),
-      integrity_swipe: swipeRes.rows.map(mapRow),
-      whistleblower: whistleRes.rows.map(mapRow),
-    });
+    return NextResponse.json(
+      {
+        overall: overallRes.rows.map(mapRow),
+        audit_run: auditRes.rows.map(mapRow),
+        approve_reject: approveRes.rows.map(mapRow),
+        integrity_swipe: swipeRes.rows.map(mapRow),
+        whistleblower: whistleRes.rows.map(mapRow),
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+        },
+      }
+    );
   } catch (error) {
     console.error('[GET /api/leaderboard] Error:', error);
     return NextResponse.json(
@@ -327,7 +335,7 @@ export async function PATCH(request) {
 
     const db = await getDb();
     const existingRes = await db.execute({
-      sql: `SELECT owner_token FROM scores WHERE nickname = ?`,
+      sql: `SELECT nickname, owner_token FROM scores WHERE LOWER(nickname) = LOWER(?)`,
       args: [nickname],
     });
 
@@ -335,6 +343,7 @@ export async function PATCH(request) {
       return NextResponse.json({ ok: true, hidden: Boolean(hidden), updated: false });
     }
 
+    const matchedNickname = String(existingRes.rows[0].nickname);
     const storedToken = String(existingRes.rows[0].owner_token || '');
     if (storedToken && storedToken !== ownerToken) {
       return NextResponse.json(
@@ -345,7 +354,7 @@ export async function PATCH(request) {
 
     await db.execute({
       sql: `UPDATE scores SET hidden = ?, owner_token = ? WHERE nickname = ?`,
-      args: [hidden, ownerToken, nickname],
+      args: [hidden, ownerToken, matchedNickname],
     });
 
     return NextResponse.json({ ok: true, hidden: Boolean(hidden), updated: true });
@@ -353,6 +362,80 @@ export async function PATCH(request) {
     console.error('[PATCH /api/leaderboard] Error:', error);
     return NextResponse.json(
       { error: 'Failed to update leaderboard visibility.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    if (!isAllowedOrigin(request)) {
+      return NextResponse.json(
+        { error: 'Cross-origin deletion requests are not permitted.' },
+        { status: 403 }
+      );
+    }
+
+    const rate = checkRateLimit(request, 'delete', RATE_LIMIT_PATCH);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please wait a moment and try again.' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(rate.retryAfterSec) },
+        }
+      );
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Invalid JSON request body.' },
+        { status: 400 }
+      );
+    }
+
+    const nickname = sanitizeNickname(body?.nickname);
+    const ownerToken = String(body?.ownerToken ?? '').trim().slice(0, 64);
+
+    if (!nickname || !ownerToken) {
+      return NextResponse.json(
+        { error: 'Nickname and browser verification token are required.' },
+        { status: 400 }
+      );
+    }
+
+    const db = await getDb();
+    const existingRes = await db.execute({
+      sql: `SELECT nickname, owner_token FROM scores WHERE LOWER(nickname) = LOWER(?)`,
+      args: [nickname],
+    });
+
+    if (existingRes.rows.length === 0) {
+      return NextResponse.json({ ok: true, deleted: false });
+    }
+
+    const matchedNickname = String(existingRes.rows[0].nickname);
+    const storedToken = String(existingRes.rows[0].owner_token || '');
+    if (storedToken && storedToken !== ownerToken) {
+      return NextResponse.json(
+        { error: 'This codename was registered from a different browser session.' },
+        { status: 403 }
+      );
+    }
+
+    await db.execute({
+      sql: `DELETE FROM scores WHERE nickname = ?`,
+      args: [matchedNickname],
+    });
+
+    return NextResponse.json({ ok: true, deleted: true });
+  } catch (error) {
+    console.error('[DELETE /api/leaderboard] Error:', error);
+    return NextResponse.json(
+      { error: 'Failed to delete leaderboard entry.' },
       { status: 500 }
     );
   }
