@@ -284,74 +284,74 @@ export default function AuditRunPage() {
         ref={stageContainerRef}
         className={
           isFullscreen
-            ? 'fixed inset-0 z-50 flex flex-col bg-amar-navy-deep p-2.5 sm:p-4'
+            ? 'fixed inset-0 z-50 flex flex-col bg-amar-navy-deep'
             : 'relative overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy-deep shadow-brutal-lg dark:border-amar-gold'
         }
       >
-        {/* Cabinet Top Bezel */}
-        <div className="flex items-center justify-between gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2 text-white dark:border-amar-gold/50">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="h-8 w-8 shrink-0 overflow-hidden rounded border border-amar-gold bg-amar-navy-deep">
-              <img
-                src="/assets/characters/agent-amar.jpg"
-                alt="Agent AMAR"
-                className="pixel-art h-full w-full object-cover"
-              />
+        {/* Top HUD: Compact Floating Translucent Strip in Fullscreen; Cabinet Bezel in Normal Mode */}
+        {isFullscreen ? (
+          <div className="pointer-events-none absolute inset-x-2.5 top-2 z-30 flex items-center justify-between gap-2 text-white">
+            <div className="flex items-center gap-2.5 rounded-lg border border-amar-gold/50 bg-amar-navy/65 px-2.5 py-1 font-mono text-xs font-bold backdrop-blur-sm">
+              <span className="text-amar-gold">{hud.score.toLocaleString()} PTS</span>
+              <span className="text-amar-green-bright">LVL {hud.speedLevel}</span>
             </div>
-            <div className="flex min-w-0 items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
-              <span
-                className={`h-2.5 w-2.5 shrink-0 rounded-full border border-black ${
-                  hud.status === 'running'
-                    ? 'animate-pulse bg-amar-green-bright'
-                    : hud.status === 'gameover'
-                      ? 'bg-amar-red-bright'
-                      : 'bg-amar-gold'
-                }`}
-              />
-              <span className="truncate text-amar-silver">
-                {hud.status === 'running'
-                  ? 'Audit In Progress'
-                  : hud.status === 'gameover'
-                    ? 'Corruption Hit!'
-                    : 'Ready to Run'}
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              aria-label="Exit fullscreen mode"
+              className="pointer-events-auto inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-lg border border-black/60 bg-amar-gold/85 px-2.5 py-1 font-heading text-[11px] font-bold uppercase text-amar-navy backdrop-blur-sm transition hover:bg-amar-gold active:scale-95"
+            >
+              <Minimize2 className="h-3.5 w-3.5" />
+              <span>Exit</span>
+            </button>
           </div>
-
-          {isFullscreen && (
-            <div className="flex items-center gap-3 font-mono text-xs font-bold sm:text-sm">
-              <span className="text-amar-gold">SCORE: {hud.score.toLocaleString()}</span>
-              <span className="hidden text-amar-green-bright sm:inline">
-                LVL {hud.speedLevel}
-              </span>
+        ) : (
+          <div className="flex items-center justify-between gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2 text-white dark:border-amar-gold/50">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="h-8 w-8 shrink-0 overflow-hidden rounded border border-amar-gold bg-amar-navy-deep">
+                <img
+                  src="/assets/characters/agent-amar.jpg"
+                  alt="Agent AMAR"
+                  className="pixel-art h-full w-full object-cover"
+                />
+              </div>
+              <div className="flex min-w-0 items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
+                <span
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full border border-black ${
+                    hud.status === 'running'
+                      ? 'animate-pulse bg-amar-green-bright'
+                      : hud.status === 'gameover'
+                        ? 'bg-amar-red-bright'
+                        : 'bg-amar-gold'
+                  }`}
+                />
+                <span className="truncate text-amar-silver">
+                  {hud.status === 'running'
+                    ? 'Audit In Progress'
+                    : hud.status === 'gameover'
+                      ? 'Corruption Hit!'
+                      : 'Ready to Run'}
+                </span>
+              </div>
             </div>
-          )}
 
-          <button
-            type="button"
-            onClick={handleToggleFullscreen}
-            aria-label={isFullscreen ? 'Exit fullscreen mode' : 'Enter fullscreen mode'}
-            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-          >
-            {isFullscreen ? (
-              <>
-                <Minimize2 className="h-4 w-4" />
-                <span>Exit</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="h-4 w-4" />
-                <span>Fullscreen</span>
-              </>
-            )}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              aria-label="Enter fullscreen mode"
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            >
+              <Maximize2 className="h-4 w-4" />
+              <span>Fullscreen</span>
+            </button>
+          </div>
+        )}
 
         {/* Canvas Viewport */}
         <div
           onPointerDown={handleCanvasPointerDown}
           className={`relative w-full cursor-pointer select-none touch-none ${
-            isFullscreen ? 'min-h-0 flex-1' : 'h-[260px] sm:h-auto sm:aspect-[5/2]'
+            isFullscreen ? 'h-full min-h-0 flex-1' : 'h-[260px] sm:h-auto sm:aspect-[5/2]'
           }`}
           role="application"
           aria-label="Audit Run game canvas. Tap or press Space to jump."
@@ -378,39 +378,66 @@ export default function AuditRunPage() {
           )}
         </div>
 
-        {/* Dedicated Arcade Touch Control Deck on Mobile & Fullscreen */}
-        <div
-          className={`grid grid-cols-2 gap-2.5 border-t-4 border-amar-navy bg-amar-navy p-2.5 dark:border-amar-gold/50 ${
-            isFullscreen ? 'grid' : 'grid sm:hidden'
-          }`}
-        >
-          <button
-            type="button"
-            onPointerDown={handleJumpButtonDown}
-            aria-label="Tap to jump"
-            className="inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black bg-amar-green px-4 py-3 font-heading text-sm font-bold uppercase tracking-wider text-white shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-          >
-            <ArrowUp className="h-5 w-5" />
-            Jump
-          </button>
+        {/* Touch Controls: Translucent Floating Corner Buttons in Fullscreen; Solid Mobile Deck in Normal Mode */}
+        {isFullscreen ? (
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-30 flex items-end justify-between gap-3">
+            <button
+              type="button"
+              onPointerDown={handleJumpButtonDown}
+              aria-label="Tap to jump"
+              className="pointer-events-auto inline-flex min-h-[48px] min-w-[100px] select-none touch-none items-center justify-center gap-1.5 rounded-xl border border-white/35 bg-amar-green/65 px-4 py-2.5 font-heading text-xs font-bold uppercase tracking-wider text-white backdrop-blur-sm active:scale-95 active:bg-amar-green/95"
+            >
+              <ArrowUp className="h-4 w-4" />
+              Jump
+            </button>
 
-          <button
-            type="button"
-            onPointerDown={handleDuckDown}
-            onPointerUp={handleDuckUp}
-            onPointerLeave={handleDuckUp}
-            onPointerCancel={handleDuckUp}
-            aria-label="Hold to duck or slide"
-            className={`inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black px-4 py-3 font-heading text-sm font-bold uppercase tracking-wider shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
-              isDuckPressed
-                ? 'bg-amar-red text-white'
-                : 'bg-amar-gold text-amar-navy'
-            }`}
-          >
-            <ArrowDown className="h-5 w-5" />
-            Duck / Slide
-          </button>
-        </div>
+            <button
+              type="button"
+              onPointerDown={handleDuckDown}
+              onPointerUp={handleDuckUp}
+              onPointerLeave={handleDuckUp}
+              onPointerCancel={handleDuckUp}
+              aria-label="Hold to slide"
+              className={`pointer-events-auto inline-flex min-h-[48px] min-w-[100px] select-none touch-none items-center justify-center gap-1.5 rounded-xl border border-white/35 px-4 py-2.5 font-heading text-xs font-bold uppercase tracking-wider backdrop-blur-sm active:scale-95 ${
+                isDuckPressed
+                  ? 'bg-amar-red/85 text-white'
+                  : 'bg-amar-gold/65 text-amar-navy'
+              }`}
+            >
+              <ArrowDown className="h-4 w-4" />
+              Slide
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 border-t-4 border-amar-navy bg-amar-navy p-2.5 dark:border-amar-gold/50 sm:hidden">
+            <button
+              type="button"
+              onPointerDown={handleJumpButtonDown}
+              aria-label="Tap to jump"
+              className="inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black bg-amar-green px-4 py-3 font-heading text-sm font-bold uppercase tracking-wider text-white shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            >
+              <ArrowUp className="h-5 w-5" />
+              Jump
+            </button>
+
+            <button
+              type="button"
+              onPointerDown={handleDuckDown}
+              onPointerUp={handleDuckUp}
+              onPointerLeave={handleDuckUp}
+              onPointerCancel={handleDuckUp}
+              aria-label="Hold to duck or slide"
+              className={`inline-flex min-h-[54px] select-none touch-none items-center justify-center gap-2 rounded-lg border-2 border-black px-4 py-3 font-heading text-sm font-bold uppercase tracking-wider shadow-brutal-sm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+                isDuckPressed
+                  ? 'bg-amar-red text-white'
+                  : 'bg-amar-gold text-amar-navy'
+              }`}
+            >
+              <ArrowDown className="h-5 w-5" />
+              Duck / Slide
+            </button>
+          </div>
+        )}
 
         <ResultCard
           isOpen={Boolean(gameOverResult)}

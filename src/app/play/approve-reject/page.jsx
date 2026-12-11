@@ -280,44 +280,64 @@ export default function AuditDoomPage() {
         ref={stageRef}
         className={
           isFullscreen
-            ? 'fixed inset-0 z-50 flex flex-col bg-amar-navy-deep p-2 sm:p-4'
+            ? 'fixed inset-0 z-50 flex flex-col bg-slate-950'
             : 'relative overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy-deep shadow-brutal-lg dark:border-amar-gold'
         }
       >
-        {/* Top Bezel Bar */}
-        <div className="flex items-center justify-between gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2 text-white dark:border-amar-gold/50">
-          <div className="flex min-w-0 items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
-            <Crosshair className="h-4 w-4 shrink-0 text-amar-green-bright" />
-            <span className="truncate text-amar-gold">
-              WAVE {hud.wave}
-            </span>
-            <span className="rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 text-[11px] font-bold text-amar-green-bright">
-              {hud.bustedCount} BUSTED
-            </span>
-            <span className="hidden rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 text-[11px] font-bold text-white sm:inline">
-              {hud.elapsedSec}s
-            </span>
-          </div>
+        {/* Top Bezel Bar: Compact Floating Translucent Overlay in Fullscreen; Solid Bezel in Normal Mode */}
+        {isFullscreen ? (
+          <div className="pointer-events-none absolute inset-x-2.5 top-2 z-30 flex items-center justify-between gap-2 text-white">
+            <div className="flex items-center gap-2 rounded-lg border border-amar-gold/50 bg-amar-navy/65 px-2.5 py-1 font-mono text-xs font-bold backdrop-blur-sm">
+              <span className="text-amar-gold">W{hud.wave}</span>
+              <span className="text-white">{hud.score.toLocaleString()}</span>
+              <div className="flex items-center gap-0.5">
+                {Array.from({ length: MAX_HEARTS }).map((_, i) => (
+                  <Heart
+                    key={i}
+                    className={`h-3.5 w-3.5 ${
+                      i < hud.hearts
+                        ? 'fill-amar-red-bright text-amar-red-bright'
+                        : 'fill-amar-navy-deep text-amar-graphite'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
 
-          <button
-            type="button"
-            onClick={handleToggleFullscreen}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-          >
-            {isFullscreen ? (
-              <>
-                <Minimize2 className="h-4 w-4" />
-                <span>Exit</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="h-4 w-4" />
-                <span>Fullscreen</span>
-              </>
-            )}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              aria-label="Exit fullscreen"
+              className="pointer-events-auto inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-lg border border-black/60 bg-amar-gold/85 px-2.5 py-1 font-heading text-[11px] font-bold uppercase text-amar-navy backdrop-blur-sm transition hover:bg-amar-gold active:scale-95"
+            >
+              <Minimize2 className="h-3.5 w-3.5" />
+              <span>Exit</span>
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2 text-white dark:border-amar-gold/50">
+            <div className="flex min-w-0 items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
+              <Crosshair className="h-4 w-4 shrink-0 text-amar-green-bright" />
+              <span className="truncate text-amar-gold">WAVE {hud.wave}</span>
+              <span className="rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 text-[11px] font-bold text-amar-green-bright">
+                {hud.bustedCount} BUSTED
+              </span>
+              <span className="hidden rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 text-[11px] font-bold text-white sm:inline">
+                {hud.elapsedSec}s
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              aria-label="Enter fullscreen"
+              className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            >
+              <Maximize2 className="h-4 w-4" />
+              <span>Fullscreen</span>
+            </button>
+          </div>
+        )}
 
         {/* First-Person Corridor Canvas Viewport */}
         <div
@@ -327,7 +347,7 @@ export default function AuditDoomPage() {
           onContextMenu={(e) => e.preventDefault()}
           className={`relative w-full select-none touch-none overflow-hidden bg-slate-950 ${
             hud.status === 'running' ? 'sm:cursor-none' : 'cursor-pointer'
-          } ${isFullscreen ? 'min-h-0 flex-1' : 'h-[310px] sm:h-auto sm:aspect-[900/460]'}`}
+          } ${isFullscreen ? 'h-full min-h-0 flex-1' : 'h-[310px] sm:h-auto sm:aspect-[900/460]'}`}
           role="application"
           aria-label="Audit Doom first-person corridor canvas. Click or tap targets to shoot."
         >
@@ -377,7 +397,48 @@ export default function AuditDoomPage() {
           )}
         </div>
 
-        {/* Structured Doom-Style Bottom Status Bar HUD (2 clean rows on mobile, 1 row on desktop) */}
+        {/* Bottom HUD: Translucent Floating Ammo + Reload in Fullscreen; Structured Doom Bar in Normal Mode */}
+        {isFullscreen ? (
+          <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-30 flex items-end justify-end gap-2">
+            <div className="flex items-center gap-1.5 rounded-lg border border-white/25 bg-amar-navy/65 px-2.5 py-2 backdrop-blur-sm">
+              <span className="font-mono text-[11px] font-bold text-white">
+                {hud.ammo}/{MAX_AMMO}
+              </span>
+              <div className="flex items-center gap-0.5">
+                {Array.from({ length: MAX_AMMO }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-3 w-2 rounded-sm border border-black/70 ${
+                      i < hud.ammo ? 'bg-amar-green-bright' : 'bg-amar-graphite/60'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleReload}
+              onPointerDown={(e) => {
+                if (e.pointerType === 'touch') {
+                  e.preventDefault();
+                  handleReload();
+                }
+              }}
+              disabled={hud.status !== 'running' || hud.reloading || hud.ammo >= MAX_AMMO}
+              className={`pointer-events-auto inline-flex min-h-[44px] cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-white/35 px-3.5 py-2 font-heading text-xs font-bold uppercase tracking-wider backdrop-blur-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 ${
+                hud.ammo === 0 && !hud.reloading
+                  ? 'animate-pulse bg-amar-red/85 text-white'
+                  : hud.reloading
+                    ? 'bg-amar-gold/80 text-amar-navy'
+                    : 'bg-amar-green/75 text-white'
+              }`}
+            >
+              <RotateCw className={`h-4 w-4 shrink-0 ${hud.reloading ? 'animate-spin' : ''}`} />
+              <span>{hud.reloading ? '...' : 'Reload'}</span>
+            </button>
+          </div>
+        ) : (
         <div className="flex flex-col gap-2 border-t-4 border-amar-gold/60 bg-amar-navy px-2.5 py-2.5 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
           {/* Row 1 (Mobile) / Left+Center (Desktop): Score + Agent AMAR Portrait & Hearts */}
           <div className="flex items-center justify-between gap-2.5 sm:flex-1 sm:justify-start sm:gap-4">
@@ -455,6 +516,7 @@ export default function AuditDoomPage() {
             </button>
           </div>
         </div>
+        )}
 
         {/* ResultCard -> submits to Turso SQLite with game="approve_reject" */}
         <ResultCard

@@ -288,131 +288,172 @@ export default function WhistleblowerPage() {
         ref={stageRef}
         className={
           isFullscreen
-            ? 'fixed inset-0 z-50 flex flex-col bg-amar-navy-deep p-1.5 sm:p-3'
+            ? 'fixed inset-0 z-50 flex flex-col bg-[#070d1a]'
             : 'relative overflow-hidden rounded-xl border-4 border-amar-navy bg-amar-navy-deep shadow-brutal-lg dark:border-amar-gold'
         }
       >
-        {/* Structured Responsive Top HUD: 2 balanced rows on mobile, 1 crisp row on sm+ desktop */}
-        <div className="flex flex-col gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2.5 text-white dark:border-amar-gold/50 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4">
-          {/* Mobile Row 1 / Desktop Left: AMAR Identity + Floor + Fullscreen (mobile top-right) */}
-          <div className="flex items-center justify-between gap-2 sm:min-w-0 sm:justify-start">
-            <div className="flex min-w-0 items-center gap-2">
-              <img
-                src="/amar-icon.png"
-                alt="AMAR"
-                className="pixel-art h-8 w-8 shrink-0 rounded border border-amar-gold/60 bg-amar-navy-deep p-0.5 object-contain"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="rounded bg-amar-gold px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-amar-navy">
-                    FL 0{hud.levelNumber}/0{hud.totalLevels}
-                  </span>
-                  {hud.hasKeycard && (
-                    <span className="inline-flex items-center gap-0.5 rounded border border-amar-gold bg-amar-gold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amar-gold">
-                      <KeyRound className="h-3 w-3" />
-                      KEY
-                    </span>
-                  )}
-                </div>
-                <p className="truncate font-heading text-xs font-bold text-white sm:text-sm">
-                  {hud.levelName}
-                </p>
-              </div>
-            </div>
-
-            {/* Mobile-only Fullscreen button cleanly pinned to top-right of Row 1 */}
-            <button
-              type="button"
-              onClick={handleToggleFullscreen}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:hidden"
-            >
-              {isFullscreen ? (
-                <>
-                  <Minimize2 className="h-4 w-4" />
-                  <span>Exit</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="h-4 w-4" />
-                  <span>Full</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Mobile Row 2 / Desktop Center+Right: Hearts & Score (left) + Timer & Status (right) + Desktop Fullscreen */}
-          <div className="flex items-center justify-between gap-2 border-t border-amar-graphite/60 pt-2 sm:flex-1 sm:justify-end sm:gap-4 sm:border-t-0 sm:pt-0">
-            {/* Hearts + Score */}
-            <div className="flex items-center gap-2.5 sm:order-2">
-              <div
-                className="flex items-center gap-1"
-                aria-label={`Integrity hearts: ${hud.hearts}`}
-              >
-                {Array.from({ length: MAX_HEARTS }).map((_, i) => (
-                  <Heart
-                    key={i}
-                    className={`h-4 w-4 sm:h-5 sm:w-5 ${
-                      i < hud.hearts
-                        ? 'fill-amar-red-bright text-amar-red-bright'
-                        : 'fill-amar-navy-deep text-amar-graphite'
-                    }`}
-                  />
-                ))}
-              </div>
-              <div className="rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 font-mono">
-                <span className="text-xs font-bold text-amar-gold sm:text-sm">
-                  {hud.score.toLocaleString()}
+        {/* Top HUD: Compact Floating Translucent Strip in Fullscreen; Structured 2-Row Bar in Normal Mode */}
+        {isFullscreen ? (
+          <div className="pointer-events-none absolute inset-x-2 top-1.5 z-30 flex items-center justify-between gap-2 text-white">
+            {/* Compact Left Telemetry Pill */}
+            <div className="flex items-center gap-1.5 rounded-lg border border-amar-gold/50 bg-amar-navy/70 px-2 py-1 backdrop-blur-sm">
+              <span className="rounded bg-amar-gold px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-amar-navy">
+                FL {hud.levelNumber}/{hud.totalLevels}
+              </span>
+              {hud.hasKeycard && (
+                <span className="inline-flex items-center gap-0.5 rounded bg-amar-gold/25 px-1 py-0.5 font-mono text-[10px] font-bold text-amar-gold">
+                  <KeyRound className="h-3 w-3" />
                 </span>
-                <span className="ml-1 text-[10px] text-amar-silver/70">PTS</span>
-              </div>
-            </div>
-
-            {/* Timer + Stealth Status Pill */}
-            <div className="flex items-center gap-1.5 sm:order-1 sm:mx-auto">
+              )}
               <span
-                className={`inline-flex items-center gap-1 rounded border-2 px-2.5 py-0.5 font-mono text-xs font-extrabold ${
-                  hud.timeLeft <= 10
-                    ? 'animate-pulse border-amar-red-bright bg-amar-red text-white'
-                    : 'border-amar-graphite bg-amar-navy-deep text-white'
+                className={`inline-flex items-center gap-1 font-mono text-[11px] font-extrabold ${
+                  hud.timeLeft <= 10 ? 'animate-pulse text-amar-red-bright' : 'text-white'
                 }`}
               >
-                <Clock className="h-3.5 w-3.5 text-amar-gold" />
+                <Clock className="h-3 w-3 text-amar-gold" />
                 {hud.timeLeft}s
               </span>
               <span
-                className={`rounded border-2 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider ${stealthBadgeClass}`}
+                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase ${stealthBadgeClass}`}
               >
                 {hud.stealthState}
               </span>
             </div>
 
-            {/* Desktop-only Fullscreen button pinned to far right */}
-            <button
-              type="button"
-              onClick={handleToggleFullscreen}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              className="hidden min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:order-3 sm:inline-flex"
-            >
-              {isFullscreen ? (
-                <>
-                  <Minimize2 className="h-4 w-4" />
-                  <span>Exit</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="h-4 w-4" />
-                  <span>Fullscreen</span>
-                </>
-              )}
-            </button>
+            {/* Compact Right Hearts + Score + Translucent Exit */}
+            <div className="pointer-events-auto flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 rounded-lg border border-white/20 bg-amar-navy/70 px-2 py-1 backdrop-blur-sm">
+                <div className="flex items-center gap-0.5">
+                  {Array.from({ length: MAX_HEARTS }).map((_, i) => (
+                    <Heart
+                      key={i}
+                      className={`h-3.5 w-3.5 ${
+                        i < hud.hearts
+                          ? 'fill-amar-red-bright text-amar-red-bright'
+                          : 'fill-amar-navy-deep text-amar-graphite'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="font-mono text-[11px] font-bold text-amar-gold">
+                  {hud.score.toLocaleString()}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                aria-label="Exit fullscreen"
+                className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-black/60 bg-amar-gold/85 px-2.5 py-1 font-heading text-[11px] font-bold uppercase text-amar-navy backdrop-blur-sm transition hover:bg-amar-gold active:scale-95"
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Exit</span>
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-col gap-2 border-b-4 border-amar-navy bg-amar-navy px-3 py-2.5 text-white dark:border-amar-gold/50 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4">
+            {/* Mobile Row 1 / Desktop Left: AMAR Identity + Floor + Fullscreen (mobile top-right) */}
+            <div className="flex items-center justify-between gap-2 sm:min-w-0 sm:justify-start">
+              <div className="flex min-w-0 items-center gap-2">
+                <img
+                  src="/amar-icon.png"
+                  alt="AMAR"
+                  className="pixel-art h-8 w-8 shrink-0 rounded border border-amar-gold/60 bg-amar-navy-deep p-0.5 object-contain"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded bg-amar-gold px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-amar-navy">
+                      FL 0{hud.levelNumber}/0{hud.totalLevels}
+                    </span>
+                    {hud.hasKeycard && (
+                      <span className="inline-flex items-center gap-0.5 rounded border border-amar-gold bg-amar-gold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amar-gold">
+                        <KeyRound className="h-3 w-3" />
+                        KEY
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate font-heading text-xs font-bold text-white sm:text-sm">
+                    {hud.levelName}
+                  </p>
+                </div>
+              </div>
+
+              {/* Mobile-only Fullscreen button cleanly pinned to top-right of Row 1 */}
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                aria-label="Enter fullscreen"
+                className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:hidden"
+              >
+                <Maximize2 className="h-4 w-4" />
+                <span>Full</span>
+              </button>
+            </div>
+
+            {/* Mobile Row 2 / Desktop Center+Right: Hearts & Score (left) + Timer & Status (right) + Desktop Fullscreen */}
+            <div className="flex items-center justify-between gap-2 border-t border-amar-graphite/60 pt-2 sm:flex-1 sm:justify-end sm:gap-4 sm:border-t-0 sm:pt-0">
+              {/* Hearts + Score */}
+              <div className="flex items-center gap-2.5 sm:order-2">
+                <div
+                  className="flex items-center gap-1"
+                  aria-label={`Integrity hearts: ${hud.hearts}`}
+                >
+                  {Array.from({ length: MAX_HEARTS }).map((_, i) => (
+                    <Heart
+                      key={i}
+                      className={`h-4 w-4 sm:h-5 sm:w-5 ${
+                        i < hud.hearts
+                          ? 'fill-amar-red-bright text-amar-red-bright'
+                          : 'fill-amar-navy-deep text-amar-graphite'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div className="rounded border border-amar-graphite bg-amar-navy-deep px-2 py-0.5 font-mono">
+                  <span className="text-xs font-bold text-amar-gold sm:text-sm">
+                    {hud.score.toLocaleString()}
+                  </span>
+                  <span className="ml-1 text-[10px] text-amar-silver/70">PTS</span>
+                </div>
+              </div>
+
+              {/* Timer + Stealth Status Pill */}
+              <div className="flex items-center gap-1.5 sm:order-1 sm:mx-auto">
+                <span
+                  className={`inline-flex items-center gap-1 rounded border-2 px-2.5 py-0.5 font-mono text-xs font-extrabold ${
+                    hud.timeLeft <= 10
+                      ? 'animate-pulse border-amar-red-bright bg-amar-red text-white'
+                      : 'border-amar-graphite bg-amar-navy-deep text-white'
+                  }`}
+                >
+                  <Clock className="h-3.5 w-3.5 text-amar-gold" />
+                  {hud.timeLeft}s
+                </span>
+                <span
+                  className={`rounded border-2 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider ${stealthBadgeClass}`}
+                >
+                  {hud.stealthState}
+                </span>
+              </div>
+
+              {/* Desktop-only Fullscreen button pinned to far right */}
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                aria-label="Enter fullscreen"
+                className="hidden min-h-[42px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-black bg-amar-gold px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-amar-gold-light active:translate-x-[1px] active:translate-y-[1px] active:shadow-none sm:order-3 sm:inline-flex"
+              >
+                <Maximize2 className="h-4 w-4" />
+                <span>Fullscreen</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* 13x9 Top-Down Stealth Canvas Viewport */}
         <div
           className={`relative mx-auto flex w-full select-none touch-none items-center justify-center bg-[#0a1222] ${
-            isFullscreen ? 'min-h-0 flex-1 overflow-hidden' : 'max-w-[780px]'
+            isFullscreen ? 'h-full w-full flex-1 overflow-hidden' : 'max-w-[780px]'
           }`}
         >
           <canvas
@@ -515,7 +556,97 @@ export default function WhistleblowerPage() {
           )}
         </div>
 
-        {/* Redesigned Bottom HUD: Mobile-friendly D-Pad + Actions (Radar shown on sm+ so mobile stays uncluttered!) */}
+        {/* Bottom Control Deck: Translucent Floating Corner Controls in Fullscreen; Structured Bar in Normal Mode */}
+        {isFullscreen ? (
+          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-30 flex items-end justify-between gap-2">
+            {/* Translucent Floating D-Pad (Bottom-Left) */}
+            <div
+              className="pointer-events-auto grid shrink-0 grid-cols-3 gap-1"
+              aria-label="Directional pad"
+            >
+              <div />
+              <button
+                type="button"
+                onPointerDown={handleDpadDown('up')}
+                onPointerUp={handleDpadUp}
+                onPointerLeave={handleDpadUp}
+                onPointerCancel={handleDpadUp}
+                aria-label="Move up"
+                className="flex h-10 w-10 cursor-pointer select-none touch-none items-center justify-center rounded-lg border border-white/30 bg-amar-navy/55 text-white/90 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+              >
+                <ArrowUp className="h-4 w-4" />
+              </button>
+              <div />
+              <button
+                type="button"
+                onPointerDown={handleDpadDown('left')}
+                onPointerUp={handleDpadUp}
+                onPointerLeave={handleDpadUp}
+                onPointerCancel={handleDpadUp}
+                aria-label="Move left"
+                className="flex h-10 w-10 cursor-pointer select-none touch-none items-center justify-center rounded-lg border border-white/30 bg-amar-navy/55 text-white/90 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onPointerDown={handleDpadDown('down')}
+                onPointerUp={handleDpadUp}
+                onPointerLeave={handleDpadUp}
+                onPointerCancel={handleDpadUp}
+                aria-label="Move down"
+                className="flex h-10 w-10 cursor-pointer select-none touch-none items-center justify-center rounded-lg border border-white/30 bg-amar-navy/55 text-white/90 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+              >
+                <ArrowDown className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onPointerDown={handleDpadDown('right')}
+                onPointerUp={handleDpadUp}
+                onPointerLeave={handleDpadUp}
+                onPointerCancel={handleDpadUp}
+                aria-label="Move right"
+                className="flex h-10 w-10 cursor-pointer select-none touch-none items-center justify-center rounded-lg border border-white/30 bg-amar-navy/55 text-white/90 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Translucent Floating Action Buttons (Bottom-Right, no unnecessary text) */}
+            <div className="pointer-events-auto flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => engineRef.current?.activateDisguise()}
+                disabled={
+                  hud.status !== 'playing' || hud.disguiseCharges <= 0 || hud.disguiseActive
+                }
+                className={`inline-flex min-h-[42px] cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-white/30 px-3 py-1.5 font-heading text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+                  hud.disguiseActive
+                    ? 'bg-amar-green-bright/80 text-amar-navy'
+                    : 'bg-amar-gold/75 text-amar-navy'
+                }`}
+              >
+                <EyeOff className="h-4 w-4 shrink-0" />
+                <span>
+                  {hud.disguiseActive ? `${hud.disguiseTimeLeft}s` : `HIDE (${hud.disguiseCharges})`}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => engineRef.current?.interactNearbyPrinter()}
+                disabled={hud.status !== 'playing' || hud.printerActive}
+                className={`inline-flex min-h-[42px] cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-white/30 px-3 py-1.5 font-heading text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+                  hud.printerActive
+                    ? 'bg-sky-300/75 text-amar-navy'
+                    : 'bg-sky-500/75 text-amar-navy'
+                }`}
+              >
+                <Printer className="h-4 w-4 shrink-0" />
+                <span>{hud.printerActive ? 'JAMMED ♪' : 'PRINTER'}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="border-t-4 border-amar-gold/50 bg-amar-navy px-2.5 py-2.5 text-white sm:px-4 sm:py-3">
           <div className="flex flex-col items-center justify-between gap-2.5 sm:flex-row sm:gap-3">
             {/* Bottom Left: Live Tactical Minimap (sm+) + Touch D-Pad */}
@@ -667,6 +798,7 @@ export default function WhistleblowerPage() {
             </div>
           </div>
         </div>
+        )}
 
         <ResultCard
           isOpen={Boolean(gameOverResult)}
