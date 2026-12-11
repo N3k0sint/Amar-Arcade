@@ -559,9 +559,9 @@ export default function WhistleblowerPage() {
         {/* Bottom Control Deck: Translucent Floating Corner Controls in Fullscreen; Structured Bar in Normal Mode */}
         {isFullscreen ? (
           <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-30 flex items-end justify-between gap-2">
-            {/* Translucent Floating D-Pad (Bottom-Left) */}
+            {/* Larger Translucent Floating D-Pad (Bottom-Left) for effortless thumb play */}
             <div
-              className="pointer-events-auto grid shrink-0 grid-cols-3 gap-1"
+              className="pointer-events-auto grid shrink-0 grid-cols-3 gap-1.5"
               aria-label="Directional pad"
             >
               <div />
@@ -572,9 +572,9 @@ export default function WhistleblowerPage() {
                 onPointerLeave={handleDpadUp}
                 onPointerCancel={handleDpadUp}
                 aria-label="Move up"
-                className="flex h-10 w-10 cursor-pointer select-none touch-none items-center justify-center rounded-lg border border-white/30 bg-amar-navy/55 text-white/90 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
               >
-                <ArrowUp className="h-4 w-4" />
+                <ArrowUp className="h-5 w-5" />
               </button>
               <div />
               <button
@@ -584,9 +584,9 @@ export default function WhistleblowerPage() {
                 onPointerLeave={handleDpadUp}
                 onPointerCancel={handleDpadUp}
                 aria-label="Move left"
-                className="flex h-10 w-10 cursor-pointer select-none touch-none items-center justify-center rounded-lg border border-white/30 bg-amar-navy/55 text-white/90 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-5 w-5" />
               </button>
               <button
                 type="button"
@@ -595,9 +595,9 @@ export default function WhistleblowerPage() {
                 onPointerLeave={handleDpadUp}
                 onPointerCancel={handleDpadUp}
                 aria-label="Move down"
-                className="flex h-10 w-10 cursor-pointer select-none touch-none items-center justify-center rounded-lg border border-white/30 bg-amar-navy/55 text-white/90 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
               >
-                <ArrowDown className="h-4 w-4" />
+                <ArrowDown className="h-5 w-5" />
               </button>
               <button
                 type="button"
@@ -606,24 +606,28 @@ export default function WhistleblowerPage() {
                 onPointerLeave={handleDpadUp}
                 onPointerCancel={handleDpadUp}
                 aria-label="Move right"
-                className="flex h-10 w-10 cursor-pointer select-none touch-none items-center justify-center rounded-lg border border-white/30 bg-amar-navy/55 text-white/90 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
+                className="flex h-12 w-12 cursor-pointer select-none touch-none items-center justify-center rounded-xl border border-white/35 bg-amar-navy/60 text-white/95 backdrop-blur-sm active:bg-amar-gold/90 active:text-amar-navy"
               >
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Translucent Floating Action Buttons (Bottom-Right, no unnecessary text) */}
-            <div className="pointer-events-auto flex flex-col gap-1.5">
+            {/* Instant Multi-Touch Floating Action Buttons (onPointerDown works simultaneously while holding D-Pad!) */}
+            <div className="pointer-events-auto flex flex-col gap-2">
               <button
                 type="button"
-                onClick={() => engineRef.current?.activateDisguise()}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  engineRef.current?.activateDisguise();
+                }}
                 disabled={
                   hud.status !== 'playing' || hud.disguiseCharges <= 0 || hud.disguiseActive
                 }
-                className={`inline-flex min-h-[42px] cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-white/30 px-3 py-1.5 font-heading text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`inline-flex min-h-[48px] min-w-[116px] cursor-pointer select-none touch-none items-center justify-center gap-1.5 rounded-xl border border-white/35 px-4 py-2 font-heading text-xs font-bold uppercase tracking-wider backdrop-blur-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
                   hud.disguiseActive
-                    ? 'bg-amar-green-bright/80 text-amar-navy'
-                    : 'bg-amar-gold/75 text-amar-navy'
+                    ? 'bg-amar-green-bright/85 text-amar-navy'
+                    : 'bg-amar-gold/80 text-amar-navy'
                 }`}
               >
                 <EyeOff className="h-4 w-4 shrink-0" />
@@ -633,12 +637,16 @@ export default function WhistleblowerPage() {
               </button>
               <button
                 type="button"
-                onClick={() => engineRef.current?.interactNearbyPrinter()}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  engineRef.current?.interactNearbyPrinter();
+                }}
                 disabled={hud.status !== 'playing' || hud.printerActive}
-                className={`inline-flex min-h-[42px] cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-white/30 px-3 py-1.5 font-heading text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`inline-flex min-h-[48px] min-w-[116px] cursor-pointer select-none touch-none items-center justify-center gap-1.5 rounded-xl border border-white/35 px-4 py-2 font-heading text-xs font-bold uppercase tracking-wider backdrop-blur-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
                   hud.printerActive
-                    ? 'bg-sky-300/75 text-amar-navy'
-                    : 'bg-sky-500/75 text-amar-navy'
+                    ? 'bg-sky-300/80 text-amar-navy'
+                    : 'bg-sky-500/80 text-amar-navy'
                 }`}
               >
                 <Printer className="h-4 w-4 shrink-0" />
@@ -713,15 +721,19 @@ export default function WhistleblowerPage() {
                 </button>
               </div>
 
-              {/* Mobile-only right-hand Action Stack right beside D-Pad (ergonomic twin-thumb controls!) */}
+              {/* Mobile-only right-hand Action Stack right beside D-Pad (instant multi-touch onPointerDown!) */}
               <div className="flex flex-1 flex-col gap-1.5 sm:hidden">
                 <button
                   type="button"
-                  onClick={() => engineRef.current?.activateDisguise()}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    engineRef.current?.activateDisguise();
+                  }}
                   disabled={
                     hud.status !== 'playing' || hud.disguiseCharges <= 0 || hud.disguiseActive
                   }
-                  className={`inline-flex min-h-[46px] w-full cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`inline-flex min-h-[46px] w-full cursor-pointer select-none touch-none items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
                     hud.disguiseActive
                       ? 'bg-amar-green-bright text-amar-navy'
                       : 'bg-amar-gold text-amar-navy'
@@ -736,9 +748,13 @@ export default function WhistleblowerPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => engineRef.current?.interactNearbyPrinter()}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    engineRef.current?.interactNearbyPrinter();
+                  }}
                   disabled={hud.status !== 'playing' || hud.printerActive}
-                  className={`inline-flex min-h-[44px] w-full cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`inline-flex min-h-[44px] w-full cursor-pointer select-none touch-none items-center justify-center gap-1.5 rounded-lg border-2 border-black px-3 py-2 font-heading text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 ${
                     hud.printerActive ? 'bg-sky-300 text-amar-navy' : 'bg-sky-500 text-amar-navy'
                   }`}
                 >

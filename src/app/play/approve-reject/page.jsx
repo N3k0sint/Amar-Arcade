@@ -397,10 +397,10 @@ export default function AuditDoomPage() {
           )}
         </div>
 
-        {/* Bottom HUD: Translucent Floating Ammo + Reload in Fullscreen; Structured Doom Bar in Normal Mode */}
+        {/* Bottom HUD: Split Left/Right Corner Overlay in Fullscreen (never blocks center gun!); Structured Doom Bar in Normal Mode */}
         {isFullscreen ? (
-          <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-30 flex items-end justify-end gap-2">
-            <div className="flex items-center gap-1.5 rounded-lg border border-white/25 bg-amar-navy/65 px-2.5 py-2 backdrop-blur-sm">
+          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-30 flex items-end justify-between gap-2">
+            <div className="flex items-center gap-1.5 rounded-lg border border-white/25 bg-amar-navy/60 px-2.5 py-2 backdrop-blur-sm">
               <span className="font-mono text-[11px] font-bold text-white">
                 {hud.ammo}/{MAX_AMMO}
               </span>
@@ -418,15 +418,13 @@ export default function AuditDoomPage() {
 
             <button
               type="button"
-              onClick={handleReload}
               onPointerDown={(e) => {
-                if (e.pointerType === 'touch') {
-                  e.preventDefault();
-                  handleReload();
-                }
+                e.preventDefault();
+                e.stopPropagation();
+                handleReload();
               }}
               disabled={hud.status !== 'running' || hud.reloading || hud.ammo >= MAX_AMMO}
-              className={`pointer-events-auto inline-flex min-h-[44px] cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-white/35 px-3.5 py-2 font-heading text-xs font-bold uppercase tracking-wider backdrop-blur-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 ${
+              className={`pointer-events-auto inline-flex min-h-[46px] cursor-pointer select-none touch-none items-center justify-center gap-1.5 rounded-xl border border-white/35 px-3.5 py-2 font-heading text-xs font-bold uppercase tracking-wider backdrop-blur-sm transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 ${
                 hud.ammo === 0 && !hud.reloading
                   ? 'animate-pulse bg-amar-red/85 text-white'
                   : hud.reloading

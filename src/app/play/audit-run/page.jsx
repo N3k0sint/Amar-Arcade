@@ -378,14 +378,14 @@ export default function AuditRunPage() {
           )}
         </div>
 
-        {/* Touch Controls: Translucent Floating Corner Buttons in Fullscreen; Solid Mobile Deck in Normal Mode */}
+        {/* Touch Controls: Portrait Fullscreen sits cleanly BELOW canvas (never blocks Agent AMAR); Landscape floats translucently in corners! */}
         {isFullscreen ? (
-          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-30 flex items-end justify-between gap-3">
+          <div className="z-30 flex items-center justify-between gap-3 border-t-2 border-amar-gold/30 bg-amar-navy-deep px-3 py-2.5 landscape:pointer-events-none landscape:absolute landscape:inset-x-3 landscape:bottom-2.5 landscape:border-t-0 landscape:bg-transparent landscape:p-0">
             <button
               type="button"
               onPointerDown={handleJumpButtonDown}
               aria-label="Tap to jump"
-              className="pointer-events-auto inline-flex min-h-[48px] min-w-[100px] select-none touch-none items-center justify-center gap-1.5 rounded-xl border border-white/35 bg-amar-green/65 px-4 py-2.5 font-heading text-xs font-bold uppercase tracking-wider text-white backdrop-blur-sm active:scale-95 active:bg-amar-green/95"
+              className="pointer-events-auto inline-flex min-h-[48px] flex-1 select-none touch-none items-center justify-center gap-1.5 rounded-xl border border-white/35 bg-amar-green/80 px-4 py-2.5 font-heading text-xs font-bold uppercase tracking-wider text-white backdrop-blur-sm active:scale-95 active:bg-amar-green landscape:min-w-[100px] landscape:flex-initial landscape:bg-amar-green/60"
             >
               <ArrowUp className="h-4 w-4" />
               Jump
@@ -398,10 +398,10 @@ export default function AuditRunPage() {
               onPointerLeave={handleDuckUp}
               onPointerCancel={handleDuckUp}
               aria-label="Hold to slide"
-              className={`pointer-events-auto inline-flex min-h-[48px] min-w-[100px] select-none touch-none items-center justify-center gap-1.5 rounded-xl border border-white/35 px-4 py-2.5 font-heading text-xs font-bold uppercase tracking-wider backdrop-blur-sm active:scale-95 ${
+              className={`pointer-events-auto inline-flex min-h-[48px] flex-1 select-none touch-none items-center justify-center gap-1.5 rounded-xl border border-white/35 px-4 py-2.5 font-heading text-xs font-bold uppercase tracking-wider backdrop-blur-sm active:scale-95 landscape:min-w-[100px] landscape:flex-initial ${
                 isDuckPressed
                   ? 'bg-amar-red/85 text-white'
-                  : 'bg-amar-gold/65 text-amar-navy'
+                  : 'bg-amar-gold/80 text-amar-navy landscape:bg-amar-gold/60'
               }`}
             >
               <ArrowDown className="h-4 w-4" />
