@@ -24,7 +24,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import ResultCard from '@/components/ResultCard';
-import { playClick, playCollect, playError, playSwipe } from '@/lib/sound';
+import { playClick, playCollect, playError, playSwipe, playWin } from '@/lib/sound';
 import {
   GAME_OVER_REASONS,
   INITIAL_STATS,
@@ -33,8 +33,10 @@ import {
 } from './scenariosData';
 
 const SWIPE_THRESHOLD = 90;
+const TERM_LENGTH = 10;
 const BASE_SURVIVE_POINTS = 50;
 const HIGH_INTEGRITY_BONUS = 25;
+const TERM_CLEAR_BONUS = 250;
 
 const STAT_META = [
   {
@@ -248,7 +250,7 @@ export default function IntegritySwipePage() {
   const isLocked = Boolean(isTransitioning || gameOverInfo);
 
   useEffect(() => {
-    setDeck(shuffleScenarios());
+    setDeck(shuffleScenarios().slice(0, TERM_LENGTH));
     return () => {
       if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
       if (unlockTimerRef.current) window.clearTimeout(unlockTimerRef.current);
@@ -310,30 +312,42 @@ export default function IntegritySwipePage() {
 
       const highBonus = nextStats.integrity > 70;
       const earned = BASE_SURVIVE_POINTS + (highBonus ? HIGH_INTEGRITY_BONUS : 0);
+      const nextDays = daysSurvived + 1;
+
+      if (nextDays >= TERM_LENGTH) {
+        playWin();
+        const clearBonus = TERM_CLEAR_BONUS + nextStats.integrity;
+        setDaysSurvived(nextDays);
+        setScore((prev) => prev + earned + clearBonus);
+        setLastOutcome({ text: chosen.outcome, earned: earned + clearBonus, highBonus });
+        setGameOverInfo({
+          victory: true,
+          headline: 'Term Complete!',
+          detail: `You led the club cleanly through all ${TERM_LENGTH} dilemmas (+${clearBonus} Term Clear Bonus)!`,
+        });
+        setIsTransitioning(false);
+        return;
+      }
+
       if (highBonus) playCollect();
 
-      setDaysSurvived((prev) => prev + 1);
+      setDaysSurvived(nextDays);
       setScore((prev) => prev + earned);
       setLastOutcome({ text: chosen.outcome, earned, highBonus });
-
-      setCardIndex((prev) => {
-        if (prev + 1 < deck.length) return prev + 1;
-        setDeck(shuffleScenarios());
-        return 0;
-      });
+      setCardIndex((prev) => prev + 1);
 
       if (unlockTimerRef.current) window.clearTimeout(unlockTimerRef.current);
       unlockTimerRef.current = window.setTimeout(() => {
         setIsTransitioning(false);
       }, 240);
     },
-    [currentCard, isLocked, stats, deck.length]
+    [currentCard, isLocked, stats, daysSurvived]
   );
 
   const handleRestart = useCallback(() => {
     if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
     if (unlockTimerRef.current) window.clearTimeout(unlockTimerRef.current);
-    setDeck(shuffleScenarios());
+    setDeck(shuffleScenarios().slice(0, TERM_LENGTH));
     setCardIndex(0);
     setStats(INITIAL_STATS);
     setStatFlashes({});
@@ -397,8 +411,9 @@ export default function IntegritySwipePage() {
               shift. Never let any meter hit <strong>0</strong>!
             </li>
             <li>
-              • <strong>Scoring:</strong> +50 pts per case survived (+25 bonus while Integrity &gt;
-              70).
+              • <strong>Goal &amp; Scoring:</strong> Survive a fast <strong>10-day term</strong>{' '}
+              (10 shuffled dilemmas per run). +50 pts per case (+25 while Integrity &gt; 70) + a{' '}
+              <strong>+250 Term Clear Bonus</strong>!
             </li>
           </ul>
         )}
@@ -410,7 +425,7 @@ export default function IntegritySwipePage() {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded border-2 border-black bg-amar-green px-2.5 py-1 font-mono text-xs font-bold text-white">
               <CalendarDays className="h-3.5 w-3.5" />
-              DAY {daysSurvived}
+              DAY {daysSurvived} / {TERM_LENGTH}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded border-2 border-black bg-amar-gold px-2.5 py-1 font-mono text-xs font-bold text-amar-navy">
               <Trophy className="h-3.5 w-3.5" />
@@ -597,7 +612,7 @@ export default function IntegritySwipePage() {
         rankTitle={gameOverInfo?.headline}
         subtitle={gameOverInfo?.detail}
         stats={[
-          { label: 'Days Survived', value: `${daysSurvived} Days` },
+          { label: 'Days Survived', value: `${daysSurvived} / ${TERM_LENGTH} Days` },
           { label: 'Final Integrity', value: `${stats.integrity} / 100` },
         ]}
         onPlayAgain={handleRestart}

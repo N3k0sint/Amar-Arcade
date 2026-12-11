@@ -72,11 +72,11 @@ const CARTRIDGES = [
     cartCode: 'CART-03',
     href: '/play/integrity-swipe',
     badge: 'ETHICS OPS',
-    difficulty: '22 DILEMMAS',
+    difficulty: '10-DAY TERM',
     title: 'Integrity Swipe',
     subtitle: 'Campus & Career Card Swiper',
     description:
-      'Navigate 22 Malaysian university & early-career ethical dilemmas. Balance Integrity, Budget, Reputation, and Popularity!',
+      'Survive a fast 10-case term drawn from 22 Malaysian campus & career dilemmas. Balance Integrity, Budget, Reputation, and Popularity!',
     cta: 'ENTER BRIEFING',
     icon: Layers,
     coverImage: '/assets/environments/investigation-room.jpg',
