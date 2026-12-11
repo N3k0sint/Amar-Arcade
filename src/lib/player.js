@@ -81,6 +81,7 @@ export function clearAllLocalData() {
   try {
     window.localStorage.removeItem(NICKNAME_KEY);
     window.localStorage.removeItem(HIDE_LEADERBOARD_KEY);
+    window.localStorage.removeItem(PLAYER_TOKEN_KEY);
     window.localStorage.removeItem('amar_theme');
     window.localStorage.removeItem('amar_muted');
     window.dispatchEvent(new CustomEvent(NICKNAME_EVENT, { detail: '' }));

@@ -9,15 +9,47 @@ const VALID_GAMES = new Set([
   'integrity_swipe',
   'whistleblower',
 ]);
-const MAX_SCORE = 50000;
+const MAX_SCORE_BY_GAME = {
+  audit_run: 15000,
+  approve_reject: 25000,
+  integrity_swipe: 1100,
+  whistleblower: 2850,
+};
 
 // Lightweight in-memory sliding-window rate limiter (per client IP) for write endpoints
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_POST = 20;
 const RATE_LIMIT_PATCH = 15;
+const PRUNE_INTERVAL_MS = 60 * 60 * 1000; // Prune inactive >90-day rows at most once per hour
 const rateBuckets = globalThis.__amarRateBuckets || new Map();
 if (process.env.NODE_ENV !== 'production') {
   globalThis.__amarRateBuckets = rateBuckets;
+}
+let lastPruneAt = globalThis.__amarLastPruneAt || 0;
+
+async function pruneExpiredScores(db) {
+  const now = Date.now();
+  if (now - lastPruneAt < PRUNE_INTERVAL_MS) return;
+  lastPruneAt = now;
+  globalThis.__amarLastPruneAt = now;
+  try {
+    await db.execute(`DELETE FROM scores WHERE updated_at < datetime('now', '-90 days')`);
+  } catch (err) {
+    console.warn('[leaderboard] 90-day retention prune skipped:', err?.message || err);
+  }
+}
+
+function isAllowedOrigin(request) {
+  const origin = request.headers.get('origin');
+  if (!origin) return true; // Same-origin non-CORS or server calls
+  const host = request.headers.get('host');
+  if (!host) return false;
+  try {
+    const parsed = new URL(origin);
+    return parsed.host === host;
+  } catch {
+    return false;
+  }
 }
 
 function getClientIp(request) {
@@ -78,6 +110,7 @@ function mapRow(row) {
 export async function GET() {
   try {
     const db = await getDb();
+    await pruneExpiredScores(db);
 
     const [overallRes, auditRes, approveRes, swipeRes, whistleRes] = await Promise.all([
       db.execute(`
@@ -137,6 +170,13 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    if (!isAllowedOrigin(request)) {
+      return NextResponse.json(
+        { error: 'Cross-origin score submissions are not permitted.' },
+        { status: 403 }
+      );
+    }
+
     const rate = checkRateLimit(request, 'post', RATE_LIMIT_POST);
     if (!rate.allowed) {
       return NextResponse.json(
@@ -162,9 +202,6 @@ export async function POST(request) {
     const game = String(body?.game ?? '').trim();
     const ownerToken = String(body?.ownerToken ?? '').trim().slice(0, 64);
     const rawScore = Number(body?.score);
-    const score = Number.isFinite(rawScore)
-      ? Math.max(0, Math.min(MAX_SCORE, Math.floor(rawScore)))
-      : 0;
 
     if (!nickname) {
       return NextResponse.json(
@@ -183,7 +220,20 @@ export async function POST(request) {
       );
     }
 
+    const maxAllowed = MAX_SCORE_BY_GAME[game] ?? 15000;
+    if (!Number.isFinite(rawScore) || rawScore < 0 || rawScore > maxAllowed) {
+      console.warn(
+        `[POST /api/leaderboard] Rejected out-of-range score (${rawScore}) for ${game} by "${nickname}"`
+      );
+      return NextResponse.json(
+        { error: `Score must be between 0 and ${maxAllowed.toLocaleString()} for this game.` },
+        { status: 400 }
+      );
+    }
+    const score = Math.floor(rawScore);
+
     const db = await getDb();
+    await pruneExpiredScores(db);
 
     // Check existing best score to report whether this submission is a new personal record
     const existingRes = await db.execute({
@@ -236,6 +286,13 @@ export async function POST(request) {
 
 export async function PATCH(request) {
   try {
+    if (!isAllowedOrigin(request)) {
+      return NextResponse.json(
+        { error: 'Cross-origin privacy updates are not permitted.' },
+        { status: 403 }
+      );
+    }
+
     const rate = checkRateLimit(request, 'patch', RATE_LIMIT_PATCH);
     if (!rate.allowed) {
       return NextResponse.json(

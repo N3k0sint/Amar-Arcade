@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Database,
@@ -33,6 +34,7 @@ export default function PrivacyPolicyPage() {
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [privacyNotice, setPrivacyNotice] = useState('');
   const [clearedLocal, setClearedLocal] = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   useEffect(() => {
     setTheme(getStoredTheme());
@@ -105,11 +107,12 @@ export default function PrivacyPolicyPage() {
     setSavingPrivacy(false);
   };
 
-  const handleClearLocal = () => {
+  const handleConfirmClearLocal = () => {
     playClick();
     clearAllLocalData();
     setNickname('');
     setHideOnLb(false);
+    setShowClearConfirm(false);
     setClearedLocal(true);
     setTimeout(() => setClearedLocal(false), 3000);
   };
@@ -236,8 +239,13 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
             Unless Private Mode is enabled above, finishing a game stores only your chosen{' '}
-            <strong>Agent Codename</strong> (max 16 characters), your highest numeric scores, and an
-            anonymous browser ownership token (so only your browser can hide/unhide your entry).
+            <strong>Agent Codename</strong> (max 16 characters), your highest numeric scores, and a
+            randomly generated browser ownership token (<code>crypto.randomUUID()</code>, stored
+            locally so only your browser can hide/unhide your entry).
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-amar-graphite/85 dark:text-amar-silver/80">
+            <strong>Retention:</strong> Inactive leaderboard entries are automatically removed
+            after <strong>90 days</strong>, or earlier on request.
           </p>
           <p className="mt-2.5 rounded-lg border border-amar-gold/50 bg-amber-50/70 p-2.5 font-mono text-xs text-amar-navy dark:bg-amar-navy-deep dark:text-amar-silver/85">
             <strong>Tip:</strong> Choose a fun alias (e.g., <code>AuditorZero</code>) rather than
@@ -253,14 +261,17 @@ export default function PrivacyPolicyPage() {
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
               Your browser&apos;s <code>localStorage</code> is used strictly on your own device to
-              remember your Agent Codename, Light/Dark theme, sound mute toggle, and Private Mode
-              setting.
+              remember your Agent Codename, Light/Dark theme, sound mute toggle, Private Mode
+              preference, and local ownership token.
             </p>
           </div>
           <div className="mt-4">
             <button
               type="button"
-              onClick={handleClearLocal}
+              onClick={() => {
+                playClick();
+                setShowClearConfirm(true);
+              }}
               className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg border-2 border-amar-navy bg-amar-silver/60 px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-amar-navy shadow-brutal-sm transition hover:bg-rose-100 hover:text-rose-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver dark:hover:border-rose-400 dark:hover:text-rose-300"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -278,7 +289,8 @@ export default function PrivacyPolicyPage() {
         </h2>
         <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
           This web application is hosted on <strong>Vercel</strong> with database storage on{' '}
-          <strong>Turso</strong>. The full source code is publicly auditable under the{' '}
+          <strong>Turso</strong>, which process standard server logs for uptime and security. The
+          full source code is publicly auditable under the{' '}
           <Link
             href="/about#license"
             onClick={() => playClick()}
@@ -287,10 +299,61 @@ export default function PrivacyPolicyPage() {
             GNU General Public License v3.0 (GPL-3.0)
           </Link>
           . If you switched devices or cleared your browser and need an older leaderboard entry
-          removed manually, simply reach out to the AMAR Club committee or maintainer{' '}
-          <strong className="text-amar-navy dark:text-white">N3k0sint</strong>.
+          removed manually, reach out to the AMAR Club committee or maintainer{' '}
+          <a
+            href="https://github.com/N3k0sint/Amar-Arcade"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-amar-navy underline decoration-amar-gold underline-offset-2 transition hover:text-amar-green dark:text-white dark:hover:text-amar-gold"
+          >
+            N3k0sint
+          </a>
+          .
         </p>
       </section>
+
+      {/* Confirmation Popup before clearing localStorage */}
+      {showClearConfirm && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-amar-navy-deep/85 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="clear-local-title"
+        >
+          <div className="w-full max-w-md rounded-xl border-4 border-amar-navy bg-white p-5 text-amar-navy shadow-brutal-lg dark:border-amar-gold dark:bg-amar-navy dark:text-white">
+            <div className="flex items-center gap-2.5 text-amar-red dark:text-amar-red-bright">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              <h3 id="clear-local-title" className="font-heading text-base font-bold uppercase">
+                Clear Local Browser Data?
+              </h3>
+            </div>
+            <p className="mt-2.5 text-xs leading-relaxed text-amar-graphite dark:text-amar-silver/90 sm:text-sm">
+              This will erase your saved <strong>Agent Codename</strong>, theme/sound preferences,
+              and your <strong>local ownership token</strong> (needed to hide or unhide existing
+              leaderboard scores from this browser).
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setShowClearConfirm(false);
+                }}
+                className="min-h-[44px] cursor-pointer rounded-lg border-2 border-amar-navy bg-amar-silver/60 px-3 py-2 font-heading text-xs font-bold uppercase text-amar-navy shadow-brutal-sm transition hover:bg-amar-silver dark:border-amar-graphite dark:bg-amar-navy-deep dark:text-amar-silver"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmClearLocal}
+                className="min-h-[44px] cursor-pointer rounded-lg border-2 border-black bg-amar-red px-3 py-2 font-heading text-xs font-bold uppercase text-white shadow-brutal-sm transition hover:bg-amar-red-bright active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+              >
+                Yes, Clear Data
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

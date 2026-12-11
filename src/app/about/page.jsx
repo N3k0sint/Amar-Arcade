@@ -275,8 +275,15 @@ export default function AboutPage() {
           </h2>
           <p className="mt-2.5 text-sm text-amar-graphite dark:text-amar-silver/90">
             Designed &amp; developed by{' '}
-            <strong className="text-amar-navy dark:text-white">N3k0sint</strong> for the AMAR
-            Anti-Corruption &amp; Integrity Club.
+            <a
+              href="https://github.com/N3k0sint/Amar-Arcade"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-amar-navy underline decoration-amar-gold underline-offset-2 transition hover:text-amar-green dark:text-white dark:hover:text-amar-gold"
+            >
+              N3k0sint
+            </a>{' '}
+            for the AMAR Anti-Corruption &amp; Integrity Club.
           </p>
           <div className="mt-3 flex flex-wrap gap-2 font-mono text-[11px] font-semibold">
             {['Next.js 15', 'React 19', 'Tailwind CSS', 'Framer Motion', 'HTML5 Canvas', 'Turso / libSQL', 'Web Audio API'].map(
@@ -299,11 +306,26 @@ export default function AboutPage() {
             Open-Source License (GNU GPLv3)
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-amar-graphite dark:text-amar-silver/90">
-            Released under the <strong>GNU General Public License v3.0 (GPL-3.0)</strong> —
-            Copyright © 2026{' '}
-            <strong className="text-amar-navy dark:text-white">N3k0sint</strong>. Student clubs
-            and educators are welcome to learn from, modify, and share this project under the same
-            open-source license while retaining attribution. See also our{' '}
+            Released under the{' '}
+            <a
+              href="https://github.com/N3k0sint/Amar-Arcade/blob/main/LICENSE"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-amar-green underline hover:text-amar-navy dark:text-amar-gold dark:hover:text-white"
+            >
+              GNU General Public License v3.0 (GPL-3.0)
+            </a>{' '}
+            — Copyright © 2026{' '}
+            <a
+              href="https://github.com/N3k0sint/Amar-Arcade"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-amar-navy underline decoration-amar-gold underline-offset-2 transition hover:text-amar-green dark:text-white dark:hover:text-amar-gold"
+            >
+              N3k0sint
+            </a>
+            . Student clubs and educators are welcome to learn from, modify, and share this project
+            under the same open-source license while retaining attribution. See also our{' '}
             <Link
               href="/privacy"
               onClick={() => playClick()}
